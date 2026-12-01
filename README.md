@@ -35,7 +35,7 @@ The parent can also call the MCP tools directly.
 | --- | --- |
 | `codex_spawn` | Starts a background Codex subagent with its own conversation. Pass a prompt and optionally a name, working directory, model, or sandbox. |
 | `codex_send` | Steers an active turn or sends a follow-up in the same conversation after the turn ends. |
-| `codex_wait` | Reads commentary and answers as they become available, or waits for the final result with `until_complete: true`. Start at cursor `0` and reuse `next_cursor` on later reads. Use `timeout_seconds: 0` to check immediately. |
+| `codex_wait` | Reads commentary and answers as they become available, or waits for the final result with `until_complete: true` (unbounded in the `codex-agents:codex` subagent, capped at 60 seconds in the main conversation). Start at cursor `0` and reuse `next_cursor` on later reads. Use `timeout_seconds: 0` to check immediately. |
 | `codex_stream` | Reads a snapshot of the current turn's text and activity for the live view. |
 | `codex_list` | Shows subagents and their current status. |
 | `codex_stop` | Interrupts the active turn. Send a follow-up once it has stopped to continue the conversation. |

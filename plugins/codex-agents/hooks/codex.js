@@ -80,6 +80,8 @@ export function register(on) {
   }).catch(($, event, next) => next(event));
 
   on('tool.run', { tool: 'mcp__plugin_codex-agents_codex-agents__codex_wait' }, async ($, event, next) => {
+    // Keeps the main conversation under Claude Code's auto-background threshold; the relay subagent waits unbounded.
+    if (!event.agentId && event.until_complete && event.timeout_seconds === undefined) return next({ ...event, timeout_seconds: 60 });
     const worker = workers.get(event.agentId);
     if (!worker || event.agent_id !== worker.id || !event.until_complete || event.timeout_seconds === 0) return next(event);
     const feed = { running: true, rows: [] };

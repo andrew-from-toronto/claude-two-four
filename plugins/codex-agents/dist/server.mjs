@@ -22701,7 +22701,7 @@ async function response(action) {
 }
 function registerCodexTools(server, agents) {
   server.registerTool("codex_spawn", {
-    description: "Delegate a task to a background Codex subagent. Returns its ID as soon as the first turn starts. Include the task, relevant context, and the expected result. Use codex_send to steer it and codex_wait to read replies while it works.",
+    description: "Delegate a task to a background Codex subagent. Returns its ID as soon as the first turn starts. Include the task, relevant context, and the expected result. To wait for a result, delegate through the codex-agents:codex subagent instead: it waits in the background and notifies you when Codex finishes. Use codex_send to steer it and codex_wait to check replies while you keep working.",
     inputSchema: object({
       prompt: nonempty.describe("Task and context to send to Codex"),
       name: string2().min(1).optional().describe("Display label for this subagent"),
@@ -22715,12 +22715,12 @@ function registerCodexTools(server, agents) {
     inputSchema: object({ agent_id: agentId, message: nonempty, active_only: boolean2().optional().describe("Only steer an active turn. Return not_active if it already ended.") })
   }, ({ agent_id, message, active_only }) => response(() => agents.send(agent_id, message, active_only)));
   server.registerTool("codex_wait", {
-    description: "Read Codex commentary and replies. Set until_complete for a single wait that returns when the turn finishes. Otherwise returns on unread messages, completion, or timeout. Reuse next_cursor for subsequent reads, including follow-ups. If has_more is true, read the remaining pages.",
+    description: "Read Codex commentary and replies. Each call blocks you until it returns, so in the main conversation check with timeout_seconds 0 or a short timeout and keep working; to wait for a long task, use the codex-agents:codex subagent, which waits in the background. until_complete waits for the turn to finish and is meant for that subagent. Otherwise returns on unread messages, completion, or timeout. Reuse next_cursor for subsequent reads, including follow-ups. If has_more is true, read the remaining pages.",
     inputSchema: object({
       agent_id: agentId,
       cursor: number2().int().nonnegative().optional().describe("Use 0 on the first read, then the previous next_cursor"),
       timeout_seconds: number2().int().min(0).max(60).optional().describe("Default 25 seconds. Use 0 to check immediately."),
-      until_complete: boolean2().optional().describe("Wait for the current turn to finish. With no timeout_seconds this waits until completion or cancellation."),
+      until_complete: boolean2().optional().describe("Wait for the current turn to finish. With no timeout_seconds this waits until completion or cancellation. For the codex-agents:codex subagent; main-conversation waits are capped at 60 seconds."),
       interrupt_on_cancel: boolean2().optional().describe("Interrupt the current Codex turn if Claude Code cancels this wait. Defaults to false.")
     })
   }, ({ agent_id, cursor = 0, timeout_seconds, interrupt_on_cancel, until_complete }, ctx) => response(async () => {
@@ -22742,7 +22742,7 @@ function registerCodexTools(server, agents) {
     }
   }));
   server.registerTool("codex_stream", {
-    description: "Read a snapshot of the current Codex turn for live display. Includes in-progress text, commands, and file activity. Use codex_wait with until_complete to get the final result in one call.",
+    description: "Read a snapshot of the current Codex turn for live display. Includes in-progress text, commands, and file activity. Use codex_wait to read replies.",
     inputSchema: object({ agent_id: agentId }),
     annotations: { readOnlyHint: true }
   }, ({ agent_id }) => response(() => agents.stream(agent_id)));
@@ -22761,7 +22761,7 @@ function registerCodexTools(server, agents) {
 }
 
 // src/server.ts
-var version2 = "0.4.0";
+var version2 = "0.4.1";
 var baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 var codex = new CodexAgents(baseDir, version2);
 var handle = serveStdio(() => {
