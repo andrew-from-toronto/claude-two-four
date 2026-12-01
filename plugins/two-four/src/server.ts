@@ -85,7 +85,7 @@ const USAGE_DESCRIPTION = `Show this Claude account's plan usage: session (5-hou
 const baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 
 const handle = serveStdio(() => {
-  const server = new McpServer({ name: 'two-four', version: '0.4.0' });
+  const server = new McpServer({ name: 'two-four', version: '0.4.1' });
   server.registerTool(
     'edit',
     {
@@ -97,7 +97,7 @@ const handle = serveStdio(() => {
       return { content: [{ type: 'text', text: formatResult(result, edits.length) }], isError: !result.ok };
     },
   );
-  server.registerTool('search', { description: SEARCH_DESCRIPTION, inputSchema: searchSpec }, async (spec) => {
+  server.registerTool('search', { description: SEARCH_DESCRIPTION, inputSchema: searchSpec, annotations: { readOnlyHint: true } }, async (spec) => {
     const result = await runSearch(spec, baseDir);
     return { content: [{ type: 'text', text: result.text }], isError: !result.ok };
   });
@@ -113,11 +113,11 @@ const handle = serveStdio(() => {
     });
     return { content: [{ type: 'text', text: result.text }], isError: !result.ok };
   });
-  server.registerTool('ci', { description: CI_DESCRIPTION, inputSchema: ciSpec }, async (spec) => {
+  server.registerTool('ci', { description: CI_DESCRIPTION, inputSchema: ciSpec, annotations: { readOnlyHint: true } }, async (spec) => {
     const result = await readCi(spec, baseDir);
     return { content: [{ type: 'text', text: result.text }], isError: !result.ok };
   });
-  server.registerTool('usage', { description: USAGE_DESCRIPTION, inputSchema: z.object({}) }, async () => {
+  server.registerTool('usage', { description: USAGE_DESCRIPTION, inputSchema: z.object({}), annotations: { readOnlyHint: true } }, async () => {
     const result = await readUsage();
     return { content: [{ type: 'text', text: result.text }], isError: !result.ok };
   });
