@@ -22701,7 +22701,7 @@ async function response(action) {
 }
 function registerCodexTools(server, agents) {
   server.registerTool("codex_spawn", {
-    description: "Delegate a task to a background Codex subagent. Returns its ID as soon as the first turn starts. Include the task, relevant context, and the expected result. To wait for a result, delegate through the codex-agents:codex subagent instead: it waits in the background and notifies you when Codex finishes. Use codex_send to steer it and codex_wait to check replies while you keep working.",
+    description: "Start a Codex worker. Only the codex-agents:codex subagent calls this: from the main conversation, start that subagent with the Agent tool instead, so you are notified when Codex finishes. Returns the worker ID as soon as the first turn starts.",
     inputSchema: object({
       prompt: nonempty.describe("Task and context to send to Codex"),
       name: string2().min(1).optional().describe("Display label for this subagent"),
@@ -22761,7 +22761,7 @@ function registerCodexTools(server, agents) {
 }
 
 // src/server.ts
-var version2 = "0.4.1";
+var version2 = "0.5.0";
 var baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 var codex = new CodexAgents(baseDir, version2);
 var handle = serveStdio(() => {

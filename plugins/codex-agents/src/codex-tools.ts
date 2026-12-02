@@ -15,7 +15,7 @@ async function response(action: () => unknown) {
 
 export function registerCodexTools(server: McpServer, agents: CodexAgents): void {
   server.registerTool('codex_spawn', {
-    description: 'Delegate a task to a background Codex subagent. Returns its ID as soon as the first turn starts. Include the task, relevant context, and the expected result. To wait for a result, delegate through the codex-agents:codex subagent instead: it waits in the background and notifies you when Codex finishes. Use codex_send to steer it and codex_wait to check replies while you keep working.',
+    description: 'Start a Codex worker. Only the codex-agents:codex subagent calls this: from the main conversation, start that subagent with the Agent tool instead, so you are notified when Codex finishes. Returns the worker ID as soon as the first turn starts.',
     inputSchema: z.object({
       prompt: nonempty.describe('Task and context to send to Codex'),
       name: z.string().min(1).optional().describe('Display label for this subagent'),

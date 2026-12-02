@@ -29,11 +29,11 @@ The terminal view shows Codex's live replies, recent command output, and file ac
 
 Run `/codex-usage` to see your current Codex allowance and reset times alongside token totals for each worker in this Claude session. Claude Code `2.1.332` was tested with the transcript control and slash command. Both require Claude Code mods to be enabled.
 
-The parent can also call the MCP tools directly.
+The parent can also call the MCP tools directly, except `codex_spawn`: the mod refuses it outside the `codex-agents:codex` subagent, so every worker has a relay that notifies the parent when it finishes.
 
 | Tool | What it does |
 | --- | --- |
-| `codex_spawn` | Starts a background Codex subagent with its own conversation. Pass a prompt and optionally a name, working directory, model, or sandbox. |
+| `codex_spawn` | Starts a Codex worker with its own conversation (relay subagent only). Pass a prompt and optionally a name, working directory, model, or sandbox. |
 | `codex_send` | Steers an active turn or sends a follow-up in the same conversation after the turn ends. |
 | `codex_wait` | Reads commentary and answers as they become available, or waits for the final result with `until_complete: true` (unbounded in the `codex-agents:codex` subagent, capped at 60 seconds in the main conversation). Start at cursor `0` and reuse `next_cursor` on later reads. Use `timeout_seconds: 0` to check immediately. |
 | `codex_stream` | Reads a snapshot of the current turn's text and activity for the live view. |

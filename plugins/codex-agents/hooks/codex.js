@@ -61,6 +61,8 @@ export function register(on) {
   });
 
   on('tool.run', { tool: 'mcp__plugin_codex-agents_codex-agents__codex_spawn' }, async ($, event, next) => {
+    // A worker spawned from the main conversation has no relay, so nothing tells the parent when it finishes.
+    if (!event.agentId) return { deny: 'Start Codex work through the codex-agents:codex subagent (Agent tool, subagent_type "codex-agents:codex") so you are notified when it finishes. codex_spawn is for that subagent only.' };
     const result = await next(event);
     if (event.agentId && result.text && !result.isError) {
       const relay = (await $.agent.list()).some((agent) => agent.id === event.agentId && agent.type === 'codex-agents:codex');
