@@ -22468,6 +22468,18 @@ var turn = object({
 });
 var turnResponse = object({ turn });
 var turnEvent = turnResponse.extend({ threadId: string2() });
+var modelPage = object({
+  data: array(object({
+    id: string2(),
+    model: string2(),
+    displayName: string2(),
+    description: string2(),
+    isDefault: boolean2(),
+    hidden: boolean2(),
+    supportedReasoningEfforts: array(object({ reasoningEffort: string2() }))
+  })),
+  nextCursor: string2().nullish()
+});
 var active = (turn2) => turn2.status === "running" || turn2.status === "stopping";
 var input = (text) => [{ type: "text", text }];
 var newTurn = (number5) => ({ number: number5, status: "running", seenItems: /* @__PURE__ */ new Set(), stream: new CodexStream(), waiters: /* @__PURE__ */ new Set() });
@@ -22482,6 +22494,16 @@ function describe2(agent, current = agent.turn) {
     status: agent.connectionError ? "failed" : current.status,
     error: agent.connectionError ?? current.error
   };
+}
+var versionOf = ({ model }) => model.match(/\d+(\.\d+)*/)?.[0].split(".").map(Number) ?? [];
+function newerFirst(a, b) {
+  const x = versionOf(a);
+  const y = versionOf(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const difference = (y[i] ?? 0) - (x[i] ?? 0);
+    if (difference) return difference;
+  }
+  return 0;
 }
 function wake(agent) {
   for (const waiter of agent.waiters) waiter();
@@ -22507,7 +22529,7 @@ var CodexAgents = class {
     const sandbox = spec.sandbox ?? "read-only";
     const { thread, model } = threadResponse.parse(await connection.request("thread/start", {
       cwd,
-      model: spec.model,
+      model: spec.model && await this.resolveModel(spec.model),
       sandbox,
       approvalPolicy: "never",
       ephemeral: true,
@@ -22579,6 +22601,15 @@ var CodexAgents = class {
     const agent = this.getAgent(id);
     return { ...describe2(agent), ...agent.turn.stream.snapshot() };
   }
+  async models() {
+    return (await this.listModels()).filter(({ hidden }) => !hidden).map((model) => ({
+      model: model.model,
+      name: model.displayName,
+      description: model.description,
+      default: model.isDefault,
+      reasoning_efforts: model.supportedReasoningEfforts.map(({ reasoningEffort }) => reasoningEffort)
+    }));
+  }
   async usage() {
     let account;
     try {
@@ -22621,6 +22652,27 @@ var CodexAgents = class {
     const agent = this.agents.get(id);
     if (!agent) throw new Error(`Unknown Codex agent: ${id}`);
     return agent;
+  }
+  async listModels() {
+    const models = [];
+    let cursor;
+    do {
+      const page = modelPage.parse(await this.getConnection().request("model/list", { includeHidden: true, cursor }));
+      models.push(...page.data);
+      cursor = page.nextCursor ?? void 0;
+    } while (cursor);
+    return models;
+  }
+  // Codex accepts any model name when a thread starts and only rejects it once the turn runs.
+  async resolveModel(requested) {
+    const models = await this.listModels();
+    const wanted = requested.trim().toLowerCase();
+    const exact = models.find(({ id, model }) => id.toLowerCase() === wanted || model.toLowerCase() === wanted);
+    if (exact) return exact.model;
+    const visible = models.filter(({ hidden }) => !hidden);
+    const [latest] = visible.filter(({ model }) => model.toLowerCase().includes(wanted)).sort(newerFirst);
+    if (latest) return latest.model;
+    throw new Error(`Unknown Codex model "${requested}". Available: ${visible.map(({ model }) => model).join(", ")}`);
   }
   getConnection() {
     if (this.closed) throw new Error("Codex session closed");
@@ -22706,7 +22758,7 @@ function registerCodexTools(server, agents) {
       prompt: nonempty.describe("Task and context to send to Codex"),
       name: string2().min(1).optional().describe("Display label for this subagent"),
       cwd: string2().min(1).optional().describe("Working directory, absolute or relative to the Claude project. Defaults to the project directory."),
-      model: string2().min(1).optional().describe("Codex model override. Defaults to the configured Codex model."),
+      model: string2().min(1).optional().describe('Codex model from codex_models, or a short name such as "astra", which picks the latest matching model. Defaults to the configured Codex model.'),
       sandbox: _enum(["read-only", "workspace-write"]).optional().describe("Defaults to read-only. Choose workspace-write for tasks that need file edits.")
     })
   }, (spec) => response(() => agents.spawn(spec)));
@@ -22750,6 +22802,11 @@ function registerCodexTools(server, agents) {
     description: "List the Codex subagents started in this Claude session and their current turn status.",
     inputSchema: object({})
   }, () => response(() => agents.list()));
+  server.registerTool("codex_models", {
+    description: "List the Codex models this account can use, with the default and each model\u2019s reasoning efforts.",
+    inputSchema: object({}),
+    annotations: { readOnlyHint: true }
+  }, () => response(() => agents.models()));
   server.registerTool("codex_usage", {
     description: "Show current Codex allowance and reset times, plus token totals for Codex workers started in this Claude session.",
     inputSchema: object({})
@@ -22761,7 +22818,7 @@ function registerCodexTools(server, agents) {
 }
 
 // src/server.ts
-var version2 = "0.5.0";
+var version2 = "0.6.0";
 var baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 var codex = new CodexAgents(baseDir, version2);
 var handle = serveStdio(() => {

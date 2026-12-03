@@ -39,6 +39,7 @@ The parent can also call the MCP tools directly, except `codex_spawn`: the mod r
 | `codex_stream` | Reads a snapshot of the current turn's text and activity for the live view. |
 | `codex_list` | Shows subagents and their current status. |
 | `codex_stop` | Interrupts the active turn. Send a follow-up once it has stopped to continue the conversation. |
+| `codex_models` | Lists the Codex models the account can use. `codex_spawn` checks a requested model against this list and resolves a short name such as `astra` to the latest match. |
 | `codex_usage` | Shows the same allowance and worker token totals as `/codex-usage`. |
 
 Claude can run several workers in parallel and address each by its ID. Workers are scoped to the current plugin session. The MCP tools provide the lifecycle and mailbox, so Claude receives updates through `codex_wait`. Codex defaults to a read-only sandbox and uses its configured model. Pass `sandbox: "workspace-write"` when the task calls for changes. Codex runs under its own sandbox with approval prompts disabled.

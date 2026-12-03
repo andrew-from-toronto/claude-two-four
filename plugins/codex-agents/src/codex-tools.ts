@@ -20,7 +20,7 @@ export function registerCodexTools(server: McpServer, agents: CodexAgents): void
       prompt: nonempty.describe('Task and context to send to Codex'),
       name: z.string().min(1).optional().describe('Display label for this subagent'),
       cwd: z.string().min(1).optional().describe('Working directory, absolute or relative to the Claude project. Defaults to the project directory.'),
-      model: z.string().min(1).optional().describe('Codex model override. Defaults to the configured Codex model.'),
+      model: z.string().min(1).optional().describe('Codex model from codex_models, or a short name such as "astra", which picks the latest matching model. Defaults to the configured Codex model.'),
       sandbox: z.enum(['read-only', 'workspace-write']).optional().describe('Defaults to read-only. Choose workspace-write for tasks that need file edits.'),
     }),
   }, (spec) => response(() => agents.spawn(spec)));
@@ -65,6 +65,12 @@ export function registerCodexTools(server: McpServer, agents: CodexAgents): void
     description: 'List the Codex subagents started in this Claude session and their current turn status.',
     inputSchema: z.object({}),
   }, () => response(() => agents.list()));
+
+  server.registerTool('codex_models', {
+    description: 'List the Codex models this account can use, with the default and each model’s reasoning efforts.',
+    inputSchema: z.object({}),
+    annotations: { readOnlyHint: true },
+  }, () => response(() => agents.models()));
 
   server.registerTool('codex_usage', {
     description: 'Show current Codex allowance and reset times, plus token totals for Codex workers started in this Claude session.',

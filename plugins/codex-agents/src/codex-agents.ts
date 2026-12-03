@@ -13,6 +13,19 @@ const turn = z.object({
 });
 const turnResponse = z.object({ turn });
 const turnEvent = turnResponse.extend({ threadId: z.string() });
+const modelPage = z.object({
+  data: z.array(z.object({
+    id: z.string(),
+    model: z.string(),
+    displayName: z.string(),
+    description: z.string(),
+    isDefault: z.boolean(),
+    hidden: z.boolean(),
+    supportedReasoningEfforts: z.array(z.object({ reasoningEffort: z.string() })),
+  })),
+  nextCursor: z.string().nullish(),
+});
+type CodexModel = z.infer<typeof modelPage>['data'][number];
 
 type Status = 'running' | 'stopping' | 'completed' | 'interrupted' | 'failed';
 type Message = { turn: number; phase: string | null; text: string };
@@ -56,6 +69,18 @@ function describe(agent: Agent, current = agent.turn) {
   };
 }
 
+const versionOf = ({ model }: CodexModel) => model.match(/\d+(\.\d+)*/)?.[0].split('.').map(Number) ?? [];
+
+function newerFirst(a: CodexModel, b: CodexModel): number {
+  const x = versionOf(a);
+  const y = versionOf(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const difference = (y[i] ?? 0) - (x[i] ?? 0);
+    if (difference) return difference;
+  }
+  return 0;
+}
+
 function wake(agent: Agent): void {
   for (const waiter of agent.waiters) waiter();
 }
@@ -83,7 +108,7 @@ export class CodexAgents {
     const sandbox = spec.sandbox ?? 'read-only';
     const { thread, model } = threadResponse.parse(await connection.request('thread/start', {
       cwd,
-      model: spec.model,
+      model: spec.model && await this.resolveModel(spec.model),
       sandbox,
       approvalPolicy: 'never',
       ephemeral: true,
@@ -152,6 +177,16 @@ export class CodexAgents {
     return { ...describe(agent), ...agent.turn.stream.snapshot() };
   }
 
+  async models() {
+    return (await this.listModels()).filter(({ hidden }) => !hidden).map((model) => ({
+      model: model.model,
+      name: model.displayName,
+      description: model.description,
+      default: model.isDefault,
+      reasoning_efforts: model.supportedReasoningEfforts.map(({ reasoningEffort }) => reasoningEffort),
+    }));
+  }
+
   async usage(): Promise<string> {
     let account: z.infer<typeof accountLimits> | string;
     try {
@@ -197,6 +232,29 @@ export class CodexAgents {
     const agent = this.agents.get(id);
     if (!agent) throw new Error(`Unknown Codex agent: ${id}`);
     return agent;
+  }
+
+  private async listModels(): Promise<CodexModel[]> {
+    const models: CodexModel[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = modelPage.parse(await this.getConnection().request('model/list', { includeHidden: true, cursor }));
+      models.push(...page.data);
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor);
+    return models;
+  }
+
+  // Codex accepts any model name when a thread starts and only rejects it once the turn runs.
+  private async resolveModel(requested: string): Promise<string> {
+    const models = await this.listModels();
+    const wanted = requested.trim().toLowerCase();
+    const exact = models.find(({ id, model }) => id.toLowerCase() === wanted || model.toLowerCase() === wanted);
+    if (exact) return exact.model;
+    const visible = models.filter(({ hidden }) => !hidden);
+    const [latest] = visible.filter(({ model }) => model.toLowerCase().includes(wanted)).sort(newerFirst);
+    if (latest) return latest.model;
+    throw new Error(`Unknown Codex model "${requested}". Available: ${visible.map(({ model }) => model).join(', ')}`);
   }
 
   private getConnection(): CodexConnection {

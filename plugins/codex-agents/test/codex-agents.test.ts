@@ -9,7 +9,16 @@ function setup() {
   let nextTurn = 0;
   const turns = new Map<string, string>();
   const request = vi.fn(async (method: string, params: Record<string, unknown>): Promise<unknown> => {
-    if (method === 'thread/start') return { thread: { id: `thread-${++nextThread}` }, model: 'demo' };
+    if (method === 'thread/start') return { thread: { id: `thread-${++nextThread}` }, model: params.model ?? 'demo' };
+    if (method === 'model/list') {
+      const model = (name: string, extra = {}) => ({
+        id: name, model: name, displayName: name.toUpperCase(), description: `About ${name}`, isDefault: false, hidden: false,
+        supportedReasoningEfforts: [{ reasoningEffort: 'low' }, { reasoningEffort: 'high' }], ...extra,
+      });
+      return params.cursor
+        ? { data: [model('gpt-6.10-astra'), model('gpt-5-secret', { hidden: true })], nextCursor: null }
+        : { data: [model('gpt-6.2-sol', { isDefault: true }), model('gpt-6-astra'), model('gpt-6.2-astra')], nextCursor: 'more' };
+    }
     if (method === 'turn/start') {
       const id = `turn-${++nextTurn}`;
       turns.set(params.threadId as string, id);
@@ -133,6 +142,22 @@ it('streams partial text and activity while a single final wait is pending', asy
   expect(await result).toMatchObject({ status: 'completed', messages: [{ text: 'Looked closely' }], next_cursor: 1 });
   await agents.send(id, 'Follow up');
   expect(agents.stream(id)).toMatchObject({ turn: 2, rows: [] });
+});
+
+it('starts workers on a listed model, taking the latest match for a short name and refusing unknown names', async () => {
+  const { agents, request } = setup();
+  expect(await agents.spawn({ prompt: 'Review', model: 'astra' })).toMatchObject({ model: 'gpt-6.10-astra' });
+  expect(await agents.spawn({ prompt: 'Review', model: 'GPT-6-Astra' })).toMatchObject({ model: 'gpt-6-astra' });
+  expect(await agents.spawn({ prompt: 'Review', model: 'gpt-5-secret' })).toMatchObject({ model: 'gpt-5-secret' });
+  await expect(agents.spawn({ prompt: 'Review', model: 'nova' })).rejects.toThrow(
+    'Unknown Codex model "nova". Available: gpt-6.2-sol, gpt-6-astra, gpt-6.2-astra, gpt-6.10-astra',
+  );
+  await expect(agents.spawn({ prompt: 'Review', model: 'secret' })).rejects.toThrow('Unknown Codex model');
+  expect(request.mock.calls.filter(([method]) => method === 'thread/start')).toHaveLength(3);
+  expect(await agents.models()).toEqual(expect.arrayContaining([
+    { model: 'gpt-6.2-sol', name: 'GPT-6.2-SOL', description: 'About gpt-6.2-sol', default: true, reasoning_efforts: ['low', 'high'] },
+  ]));
+  expect((await agents.models()).map(({ model }) => model)).not.toContain('gpt-5-secret');
 });
 
 it('combines current account allowance with the latest per-worker token totals', async () => {
