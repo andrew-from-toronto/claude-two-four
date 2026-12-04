@@ -22489,6 +22489,7 @@ function describe2(agent, current = agent.turn) {
     name: agent.name,
     cwd: agent.cwd,
     model: agent.model,
+    effort: agent.effort,
     sandbox: agent.sandbox,
     turn: current.number,
     status: agent.connectionError ? "failed" : current.status,
@@ -22504,6 +22505,21 @@ function newerFirst(a, b) {
     if (difference) return difference;
   }
   return 0;
+}
+function resolveModel(models, requested) {
+  const wanted = requested.trim().toLowerCase();
+  const exact = models.find(({ id, model }) => id.toLowerCase() === wanted || model.toLowerCase() === wanted);
+  if (exact) return exact.model;
+  const visible = models.filter(({ hidden }) => !hidden);
+  const [latest] = visible.filter(({ model }) => model.toLowerCase().includes(wanted)).sort(newerFirst);
+  if (latest) return latest.model;
+  throw new Error(`Unknown Codex model "${requested}". Available: ${visible.map(({ model }) => model).join(", ")}`);
+}
+function checkEffort(models, model, effort) {
+  const supported = models.find((entry) => entry.model === model)?.supportedReasoningEfforts.map(({ reasoningEffort }) => reasoningEffort);
+  if (supported && !supported.includes(effort)) {
+    throw new Error(`Codex model ${model} does not support reasoning effort "${effort}". Supported: ${supported.join(", ")}`);
+  }
 }
 function wake(agent) {
   for (const waiter of agent.waiters) waiter();
@@ -22527,9 +22543,11 @@ var CodexAgents = class {
     if (!await stat(cwd).then((entry) => entry.isDirectory(), () => false)) throw new Error(`cwd not found: ${cwd}`);
     const connection = this.getConnection();
     const sandbox = spec.sandbox ?? "read-only";
+    const effort = spec.effort?.trim().toLowerCase();
+    const models = spec.model || effort ? await this.listModels() : [];
     const { thread, model } = threadResponse.parse(await connection.request("thread/start", {
       cwd,
-      model: spec.model && await this.resolveModel(spec.model),
+      model: spec.model && resolveModel(models, spec.model),
       sandbox,
       approvalPolicy: "never",
       ephemeral: true,
@@ -22540,6 +22558,7 @@ var CodexAgents = class {
       name: spec.name,
       cwd,
       model,
+      effort,
       sandbox,
       connection,
       turn: newTurn(1),
@@ -22548,7 +22567,8 @@ var CodexAgents = class {
     };
     this.agents.set(agent.id, agent);
     try {
-      await this.startTurn(agent, spec.prompt, agent.turn);
+      if (effort) checkEffort(models, model, effort);
+      await this.startTurn(agent, spec.prompt, agent.turn, effort);
       return describe2(agent);
     } catch (error2) {
       this.agents.delete(agent.id);
@@ -22663,17 +22683,6 @@ var CodexAgents = class {
     } while (cursor);
     return models;
   }
-  // Codex accepts any model name when a thread starts and only rejects it once the turn runs.
-  async resolveModel(requested) {
-    const models = await this.listModels();
-    const wanted = requested.trim().toLowerCase();
-    const exact = models.find(({ id, model }) => id.toLowerCase() === wanted || model.toLowerCase() === wanted);
-    if (exact) return exact.model;
-    const visible = models.filter(({ hidden }) => !hidden);
-    const [latest] = visible.filter(({ model }) => model.toLowerCase().includes(wanted)).sort(newerFirst);
-    if (latest) return latest.model;
-    throw new Error(`Unknown Codex model "${requested}". Available: ${visible.map(({ model }) => model).join(", ")}`);
-  }
   getConnection() {
     if (this.closed) throw new Error("Codex session closed");
     if (this.connection) return this.connection;
@@ -22691,10 +22700,11 @@ var CodexAgents = class {
     this.connection = connection;
     return connection;
   }
-  async startTurn(agent, message, current) {
+  // Codex keeps a turn's effort for the thread's later turns.
+  async startTurn(agent, message, current, effort) {
     agent.turn = current;
     try {
-      const result = turnResponse.parse(await agent.connection.request("turn/start", { threadId: agent.id, input: input(message) }));
+      const result = turnResponse.parse(await agent.connection.request("turn/start", { threadId: agent.id, input: input(message), ...effort && { effort } }));
       this.updateTurn(agent, current, result.turn);
     } catch (error2) {
       current.status = "failed";
@@ -22759,6 +22769,7 @@ function registerCodexTools(server, agents) {
       name: string2().min(1).optional().describe("Display label for this subagent"),
       cwd: string2().min(1).optional().describe("Working directory, absolute or relative to the Claude project. Defaults to the project directory."),
       model: string2().min(1).optional().describe('Codex model from codex_models, or a short name such as "astra", which picks the latest matching model. Defaults to the configured Codex model.'),
+      effort: string2().min(1).optional().describe('Reasoning effort, one the model lists in codex_models, such as "medium". Kept for follow-up turns. Defaults to Codex\u2019s configured effort.'),
       sandbox: _enum(["read-only", "workspace-write"]).optional().describe("Defaults to read-only. Choose workspace-write for tasks that need file edits.")
     })
   }, (spec) => response(() => agents.spawn(spec)));
@@ -22818,7 +22829,7 @@ function registerCodexTools(server, agents) {
 }
 
 // src/server.ts
-var version2 = "0.6.1";
+var version2 = "0.7.0";
 var baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 var codex = new CodexAgents(baseDir, version2);
 var handle = serveStdio(() => {

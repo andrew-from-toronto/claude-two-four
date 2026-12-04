@@ -21,6 +21,7 @@ export function registerCodexTools(server: McpServer, agents: CodexAgents): void
       name: z.string().min(1).optional().describe('Display label for this subagent'),
       cwd: z.string().min(1).optional().describe('Working directory, absolute or relative to the Claude project. Defaults to the project directory.'),
       model: z.string().min(1).optional().describe('Codex model from codex_models, or a short name such as "astra", which picks the latest matching model. Defaults to the configured Codex model.'),
+      effort: z.string().min(1).optional().describe('Reasoning effort, one the model lists in codex_models, such as "medium". Kept for follow-up turns. Defaults to Codex’s configured effort.'),
       sandbox: z.enum(['read-only', 'workspace-write']).optional().describe('Defaults to read-only. Choose workspace-write for tasks that need file edits.'),
     }),
   }, (spec) => response(() => agents.spawn(spec)));

@@ -33,13 +33,13 @@ The parent can also call the MCP tools directly, except `codex_spawn`: the mod r
 
 | Tool | What it does |
 | --- | --- |
-| `codex_spawn` | Starts a Codex worker with its own conversation (relay subagent only). Pass a prompt and optionally a name, working directory, model, or sandbox. |
+| `codex_spawn` | Starts a Codex worker with its own conversation (relay subagent only). Pass a prompt and optionally a name, working directory, model, reasoning effort, or sandbox. |
 | `codex_send` | Steers an active turn or sends a follow-up in the same conversation after the turn ends. |
 | `codex_wait` | Reads commentary and answers as they become available, or waits for the final result with `until_complete: true` (unbounded in the `codex-agents:codex` subagent, capped at 60 seconds in the main conversation). Start at cursor `0` and reuse `next_cursor` on later reads. Use `timeout_seconds: 0` to check immediately. |
 | `codex_stream` | Reads a snapshot of the current turn's text and activity for the live view. |
 | `codex_list` | Shows subagents and their current status. |
 | `codex_stop` | Interrupts the active turn. Send a follow-up once it has stopped to continue the conversation. |
-| `codex_models` | Lists the Codex models the account can use. `codex_spawn` checks a requested model against this list and resolves a short name such as `astra` to the latest match. |
+| `codex_models` | Lists the Codex models the account can use. `codex_spawn` checks a requested model against this list and resolves a short name such as `astra` to the latest match, and a requested effort against that model's supported efforts. |
 | `codex_usage` | Shows the same allowance and worker token totals as `/codex-usage`. |
 
 Claude can run several workers in parallel and address each by its ID. Workers are scoped to the current plugin session. The MCP tools provide the lifecycle and mailbox, so Claude receives updates through `codex_wait`. Codex defaults to a read-only sandbox and uses its configured model. Pass `sandbox: "workspace-write"` when the task calls for changes. Codex runs under its own sandbox with approval prompts disabled.

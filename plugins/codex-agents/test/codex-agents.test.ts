@@ -160,6 +160,19 @@ it('starts workers on a listed model, taking the latest match for a short name a
   expect((await agents.models()).map(({ model }) => model)).not.toContain('gpt-5-secret');
 });
 
+it('starts the first turn at a requested effort the model supports and refuses others', async () => {
+  const { agents, request } = setup();
+  expect(await agents.spawn({ prompt: 'Review', model: 'astra', effort: 'High' })).toMatchObject({ model: 'gpt-6.10-astra', effort: 'high' });
+  expect(request).toHaveBeenCalledWith('turn/start', expect.objectContaining({ effort: 'high' }));
+  const plain = await agents.spawn({ prompt: 'Review' });
+  expect(request).toHaveBeenLastCalledWith('turn/start', { threadId: plain.agent_id, input: [{ type: 'text', text: 'Review' }] });
+  await expect(agents.spawn({ prompt: 'Review', model: 'astra', effort: 'medium' })).rejects.toThrow(
+    'Codex model gpt-6.10-astra does not support reasoning effort "medium". Supported: low, high',
+  );
+  expect(request).toHaveBeenLastCalledWith('thread/unsubscribe', { threadId: expect.any(String) });
+  expect(agents.list()).toHaveLength(2);
+});
+
 it('combines current account allowance with the latest per-worker token totals', async () => {
   const { agents, request, usage } = setup();
   const worker = await agents.spawn({ prompt: 'Review', name: 'Review' });

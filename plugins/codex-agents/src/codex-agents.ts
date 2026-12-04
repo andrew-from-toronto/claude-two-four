@@ -35,6 +35,7 @@ type Agent = {
   name?: string;
   cwd: string;
   model: string;
+  effort?: string;
   sandbox: 'read-only' | 'workspace-write';
   connection: CodexConnection;
   connectionError?: string;
@@ -49,6 +50,7 @@ export interface SpawnCodexSpec {
   name?: string;
   cwd?: string;
   model?: string;
+  effort?: string;
   sandbox?: Agent['sandbox'];
 }
 
@@ -62,6 +64,7 @@ function describe(agent: Agent, current = agent.turn) {
     name: agent.name,
     cwd: agent.cwd,
     model: agent.model,
+    effort: agent.effort,
     sandbox: agent.sandbox,
     turn: current.number,
     status: agent.connectionError ? 'failed' : current.status,
@@ -79,6 +82,24 @@ function newerFirst(a: CodexModel, b: CodexModel): number {
     if (difference) return difference;
   }
   return 0;
+}
+
+// Codex accepts any model name when a thread starts and only rejects it once the turn runs.
+function resolveModel(models: CodexModel[], requested: string): string {
+  const wanted = requested.trim().toLowerCase();
+  const exact = models.find(({ id, model }) => id.toLowerCase() === wanted || model.toLowerCase() === wanted);
+  if (exact) return exact.model;
+  const visible = models.filter(({ hidden }) => !hidden);
+  const [latest] = visible.filter(({ model }) => model.toLowerCase().includes(wanted)).sort(newerFirst);
+  if (latest) return latest.model;
+  throw new Error(`Unknown Codex model "${requested}". Available: ${visible.map(({ model }) => model).join(', ')}`);
+}
+
+function checkEffort(models: CodexModel[], model: string, effort: string): void {
+  const supported = models.find((entry) => entry.model === model)?.supportedReasoningEfforts.map(({ reasoningEffort }) => reasoningEffort);
+  if (supported && !supported.includes(effort)) {
+    throw new Error(`Codex model ${model} does not support reasoning effort "${effort}". Supported: ${supported.join(', ')}`);
+  }
 }
 
 function wake(agent: Agent): void {
@@ -106,21 +127,24 @@ export class CodexAgents {
     if (!(await stat(cwd).then((entry) => entry.isDirectory(), () => false))) throw new Error(`cwd not found: ${cwd}`);
     const connection = this.getConnection();
     const sandbox = spec.sandbox ?? 'read-only';
+    const effort = spec.effort?.trim().toLowerCase();
+    const models = spec.model || effort ? await this.listModels() : [];
     const { thread, model } = threadResponse.parse(await connection.request('thread/start', {
       cwd,
-      model: spec.model && await this.resolveModel(spec.model),
+      model: spec.model && resolveModel(models, spec.model),
       sandbox,
       approvalPolicy: 'never',
       ephemeral: true,
       developerInstructions: 'You are a Codex subagent reporting to a parent Claude agent. Treat user messages as messages from that parent. Send important mid-task updates as commentary, and use your final answer to report results or ask the parent for information needed to continue. The parent can send follow-up messages in this same thread.',
     }));
     const agent: Agent = {
-      id: thread.id, name: spec.name, cwd, model, sandbox, connection,
+      id: thread.id, name: spec.name, cwd, model, effort, sandbox, connection,
       turn: newTurn(1), messages: [], waiters: new Set(),
     };
     this.agents.set(agent.id, agent);
     try {
-      await this.startTurn(agent, spec.prompt, agent.turn);
+      if (effort) checkEffort(models, model, effort);
+      await this.startTurn(agent, spec.prompt, agent.turn, effort);
       return describe(agent);
     } catch (error) {
       this.agents.delete(agent.id);
@@ -245,18 +269,6 @@ export class CodexAgents {
     return models;
   }
 
-  // Codex accepts any model name when a thread starts and only rejects it once the turn runs.
-  private async resolveModel(requested: string): Promise<string> {
-    const models = await this.listModels();
-    const wanted = requested.trim().toLowerCase();
-    const exact = models.find(({ id, model }) => id.toLowerCase() === wanted || model.toLowerCase() === wanted);
-    if (exact) return exact.model;
-    const visible = models.filter(({ hidden }) => !hidden);
-    const [latest] = visible.filter(({ model }) => model.toLowerCase().includes(wanted)).sort(newerFirst);
-    if (latest) return latest.model;
-    throw new Error(`Unknown Codex model "${requested}". Available: ${visible.map(({ model }) => model).join(', ')}`);
-  }
-
   private getConnection(): CodexConnection {
     if (this.closed) throw new Error('Codex session closed');
     if (this.connection) return this.connection;
@@ -275,10 +287,11 @@ export class CodexAgents {
     return connection;
   }
 
-  private async startTurn(agent: Agent, message: string, current: AgentTurn): Promise<void> {
+  // Codex keeps a turn's effort for the thread's later turns.
+  private async startTurn(agent: Agent, message: string, current: AgentTurn, effort?: string): Promise<void> {
     agent.turn = current;
     try {
-      const result = turnResponse.parse(await agent.connection.request('turn/start', { threadId: agent.id, input: input(message) }));
+      const result = turnResponse.parse(await agent.connection.request('turn/start', { threadId: agent.id, input: input(message), ...(effort && { effort }) }));
       this.updateTurn(agent, current, result.turn);
     } catch (error) {
       current.status = 'failed';
