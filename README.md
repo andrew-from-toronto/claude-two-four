@@ -37,7 +37,7 @@ The parent can also call the MCP tools directly, except `codex_spawn`: the mod r
 | `codex_send` | Steers an active turn or sends a follow-up in the same conversation after the turn ends. |
 | `codex_wait` | Reads commentary and answers as they become available, or waits for the final result with `until_complete: true` (unbounded in the `codex-agents:codex` subagent, capped at 60 seconds in the main conversation). Start at cursor `0` and reuse `next_cursor` on later reads. Use `timeout_seconds: 0` to check immediately. |
 | `codex_stream` | Reads a snapshot of the current turn's text and activity for the live view. |
-| `codex_list` | Shows subagents and their current status. |
+| `codex_list` | Shows subagents and their current status. Lines Codex writes that aren't protocol JSON are skipped, and the last five appear as `stray_output`. |
 | `codex_stop` | Interrupts the active turn. Send a follow-up once it has stopped to continue the conversation. |
 | `codex_models` | Lists the Codex models the account can use. `codex_spawn` checks a requested model against this list and resolves a short name such as `astra` to the latest match, and a requested effort against that model's supported efforts. |
 | `codex_usage` | Shows the same allowance and worker token totals as `/codex-usage`. |

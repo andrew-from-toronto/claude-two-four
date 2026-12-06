@@ -20,6 +20,7 @@ export interface CodexConnection {
 export interface CodexEvents {
   notification(method: string, params: unknown): void;
   closed(error: Error): void;
+  strayOutput(line: string): void;
 }
 
 export type ConnectCodex = (events: CodexEvents) => CodexConnection;
@@ -114,7 +115,7 @@ export class CodexAppServer implements CodexConnection {
     try {
       json = JSON.parse(line);
     } catch {
-      this.close(new Error('Codex app-server sent invalid JSON'));
+      this.events.strayOutput(line);
       return;
     }
     const parsed = envelope.safeParse(json);

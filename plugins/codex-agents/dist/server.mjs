@@ -22340,7 +22340,7 @@ var CodexAppServer = class {
     try {
       json = JSON.parse(line);
     } catch {
-      this.close(new Error("Codex app-server sent invalid JSON"));
+      this.events.strayOutput(line);
       return;
     }
     const parsed = envelope.safeParse(json);
@@ -22493,7 +22493,8 @@ function describe2(agent, current = agent.turn) {
     sandbox: agent.sandbox,
     turn: current.number,
     status: agent.connectionError ? "failed" : current.status,
-    error: agent.connectionError ?? current.error
+    error: agent.connectionError ?? current.error,
+    stray_output: agent.strayOutput.length ? [...agent.strayOutput] : void 0
   };
 }
 var versionOf = ({ model }) => model.match(/\d+(\.\d+)*/)?.[0].split(".").map(Number) ?? [];
@@ -22536,6 +22537,7 @@ var CodexAgents = class {
   baseDir;
   connect;
   agents = /* @__PURE__ */ new Map();
+  strayOutput = /* @__PURE__ */ new WeakMap();
   connection;
   closed = false;
   async spawn(spec) {
@@ -22561,6 +22563,7 @@ var CodexAgents = class {
       effort,
       sandbox,
       connection,
+      strayOutput: this.strayOutput.get(connection) ?? [],
       turn: newTurn(1),
       messages: [],
       waiters: /* @__PURE__ */ new Set()
@@ -22686,7 +22689,13 @@ var CodexAgents = class {
   getConnection() {
     if (this.closed) throw new Error("Codex session closed");
     if (this.connection) return this.connection;
+    const stray = [];
     const connection = this.connect({
+      // Non-JSON stdout lines are skipped, not fatal: one would otherwise fail every worker sharing the app-server.
+      strayOutput: (line) => {
+        stray.push(line.length > 500 ? `${line.slice(0, 500)}\u2026` : line);
+        if (stray.length > 5) stray.shift();
+      },
       notification: (method, params) => this.onNotification(connection, method, params),
       closed: (error2) => {
         if (this.connection === connection) this.connection = void 0;
@@ -22697,6 +22706,7 @@ var CodexAgents = class {
         }
       }
     });
+    this.strayOutput.set(connection, stray);
     this.connection = connection;
     return connection;
   }
@@ -22829,7 +22839,7 @@ function registerCodexTools(server, agents) {
 }
 
 // src/server.ts
-var version2 = "0.7.0";
+var version2 = "0.7.1";
 var baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 var codex = new CodexAgents(baseDir, version2);
 var handle = serveStdio(() => {

@@ -39,6 +39,7 @@ type Agent = {
   sandbox: 'read-only' | 'workspace-write';
   connection: CodexConnection;
   connectionError?: string;
+  strayOutput: string[];
   turn: AgentTurn;
   messages: Message[];
   usage?: WorkerUsage['usage'];
@@ -69,6 +70,7 @@ function describe(agent: Agent, current = agent.turn) {
     turn: current.number,
     status: agent.connectionError ? 'failed' : current.status,
     error: agent.connectionError ?? current.error,
+    stray_output: agent.strayOutput.length ? [...agent.strayOutput] : undefined,
   };
 }
 
@@ -113,6 +115,7 @@ function finishTurn(agent: Agent, turn: AgentTurn): void {
 
 export class CodexAgents {
   private readonly agents = new Map<string, Agent>();
+  private readonly strayOutput = new WeakMap<CodexConnection, string[]>();
   private connection?: CodexConnection;
   private closed = false;
 
@@ -138,7 +141,7 @@ export class CodexAgents {
       developerInstructions: 'You are a Codex subagent reporting to a parent Claude agent. Treat user messages as messages from that parent. Send important mid-task updates as commentary, and use your final answer to report results or ask the parent for information needed to continue. The parent can send follow-up messages in this same thread.',
     }));
     const agent: Agent = {
-      id: thread.id, name: spec.name, cwd, model, effort, sandbox, connection,
+      id: thread.id, name: spec.name, cwd, model, effort, sandbox, connection, strayOutput: this.strayOutput.get(connection) ?? [],
       turn: newTurn(1), messages: [], waiters: new Set(),
     };
     this.agents.set(agent.id, agent);
@@ -272,7 +275,13 @@ export class CodexAgents {
   private getConnection(): CodexConnection {
     if (this.closed) throw new Error('Codex session closed');
     if (this.connection) return this.connection;
+    const stray: string[] = [];
     const connection = this.connect({
+      // Non-JSON stdout lines are skipped, not fatal: one would otherwise fail every worker sharing the app-server.
+      strayOutput: (line) => {
+        stray.push(line.length > 500 ? `${line.slice(0, 500)}…` : line);
+        if (stray.length > 5) stray.shift();
+      },
       notification: (method, params) => this.onNotification(connection, method, params),
       closed: (error) => {
         if (this.connection === connection) this.connection = undefined;
@@ -283,6 +292,7 @@ export class CodexAgents {
         }
       },
     });
+    this.strayOutput.set(connection, stray);
     this.connection = connection;
     return connection;
   }

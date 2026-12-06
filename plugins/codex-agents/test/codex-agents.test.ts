@@ -45,6 +45,9 @@ function setup() {
         totalTokens, inputTokens: totalTokens - 100, cachedInputTokens: 20, outputTokens: 100,
       } } });
     },
+    stray(line: string) {
+      events.strayOutput(line);
+    },
     item(threadId: string, method: string, data: object) {
       events.notification(`item/${method}`, { threadId, turnId: turns.get(threadId), ...data });
     },
@@ -190,6 +193,16 @@ it('combines current account allowance with the latest per-worker token totals',
   request.mockRejectedValueOnce(new Error('Sign-in required'));
   expect(await agents.usage()).toContain('Unavailable (Sign-in required)');
   expect(agents.list().map(({ status }) => status)).toEqual(['running', 'running']);
+});
+
+it('keeps workers running through non-JSON output and reports the latest lines', async () => {
+  const { agents, stray } = setup();
+  const worker = await agents.spawn({ prompt: 'Work' });
+  for (let i = 1; i <= 6; i++) stray(`noise ${i}`);
+  stray('x'.repeat(600));
+  const [listed] = agents.list();
+  expect(listed).toMatchObject({ agent_id: worker.agent_id, status: 'running' });
+  expect(listed?.stray_output).toEqual(['noise 3', 'noise 4', 'noise 5', 'noise 6', `${'x'.repeat(500)}…`]);
 });
 
 it('wakes readers on interruption and disconnect, and keeps interrupted threads resumable', async () => {
