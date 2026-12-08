@@ -28,12 +28,13 @@ function setup() {
     }
     return {};
   });
-  const agents = new CodexAgents(os.tmpdir(), 'test', (callbacks) => {
+  const connect = vi.fn((callbacks: CodexEvents) => {
     events = callbacks;
     return { request, close: (error = new Error('disconnected')) => events.closed(error) };
   });
+  const agents = new CodexAgents(os.tmpdir(), 'test', connect);
   return {
-    agents, request,
+    agents, request, connect,
     post(threadId: string, text: string, phase = 'commentary', itemId = text) {
       events.notification('item/completed', { threadId, turnId: turns.get(threadId), item: { type: 'agentMessage', id: itemId, text, phase } });
     },
@@ -217,6 +218,26 @@ it('wakes readers on interruption and disconnect, and keeps interrupted threads 
   const resumed = agents.wait(worker.agent_id, 0, 30_000);
   agents.close();
   expect(await resumed).toMatchObject({ status: 'failed', error: 'disconnected' });
+});
+
+it('unloads a closed worker and shuts the app-server down once no open workers remain', async () => {
+  const { agents, request, connect, complete } = setup();
+  const first = await agents.spawn({ prompt: 'One' });
+  const second = await agents.spawn({ prompt: 'Two' });
+  complete(second.agent_id);
+  const waiting = agents.wait(first.agent_id, 0, undefined, { untilComplete: true });
+  expect(await agents.release(first.agent_id)).toMatchObject({ status: 'closed' });
+  expect(await waiting).toMatchObject({ status: 'closed' });
+  expect(request).toHaveBeenCalledWith('turn/interrupt', { threadId: first.agent_id, turnId: expect.any(String) });
+  expect(request).toHaveBeenLastCalledWith('thread/unsubscribe', { threadId: first.agent_id });
+  await expect(agents.send(first.agent_id, 'More')).rejects.toThrow('closed');
+
+  request.mockClear();
+  expect(await agents.release(second.agent_id)).toMatchObject({ status: 'closed' });
+  expect(request).not.toHaveBeenCalled();
+  expect(agents.list().map(({ status }) => status)).toEqual(['closed', 'closed']);
+  await agents.spawn({ prompt: 'Three' });
+  expect(connect).toHaveBeenCalledTimes(2);
 });
 
 it('interrupts on cancellation only for a wait that opts in', async () => {

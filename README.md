@@ -39,6 +39,7 @@ The parent can also call the MCP tools directly, except `codex_spawn`: the mod r
 | `codex_stream` | Reads a snapshot of the current turn's text and activity for the live view. |
 | `codex_list` | Shows subagents and their current status. Lines Codex writes that aren't protocol JSON are skipped, and the last five appear as `stray_output`. |
 | `codex_stop` | Interrupts the active turn. Send a follow-up once it has stopped to continue the conversation. |
+| `codex_close` | Closes a worker you are done with: interrupts any running turn and releases its processes and open files, such as handles in a worktree you want to delete. Once no workers are open, the Codex app-server exits. |
 | `codex_models` | Lists the Codex models the account can use. `codex_spawn` checks a requested model against this list and resolves a short name such as `astra` to the latest match, and a requested effort against that model's supported efforts. |
 | `codex_usage` | Shows the same allowance and worker token totals as `/codex-usage`. |
 

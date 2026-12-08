@@ -78,6 +78,11 @@ export function registerCodexTools(server: McpServer, agents: CodexAgents): void
     inputSchema: z.object({}),
   }, async () => ({ content: [{ type: 'text', text: await agents.usage() }] }));
 
+  server.registerTool('codex_close', {
+    description: 'Close a Codex worker when you are done with it, such as before removing its working directory. Interrupts any running turn and releases its processes and open files; once no workers are open, the Codex app-server exits. A closed worker cannot take follow-ups.',
+    inputSchema: z.object({ agent_id: agentId }),
+  }, ({ agent_id }) => response(() => agents.release(agent_id)));
+
   server.registerTool('codex_stop', {
     description: 'Interrupt a running Codex subagent turn. Read its status with codex_wait. A stopped subagent can receive a follow-up with codex_send after interruption completes.',
     inputSchema: z.object({ agent_id: agentId }),

@@ -39,6 +39,7 @@ type Agent = {
   sandbox: 'read-only' | 'workspace-write';
   connection: CodexConnection;
   connectionError?: string;
+  closed?: boolean;
   strayOutput: string[];
   turn: AgentTurn;
   messages: Message[];
@@ -68,8 +69,8 @@ function describe(agent: Agent, current = agent.turn) {
     effort: agent.effort,
     sandbox: agent.sandbox,
     turn: current.number,
-    status: agent.connectionError ? 'failed' : current.status,
-    error: agent.connectionError ?? current.error,
+    status: agent.closed ? 'closed' : agent.connectionError ? 'failed' : current.status,
+    error: agent.closed ? undefined : agent.connectionError ?? current.error,
     stray_output: agent.strayOutput.length ? [...agent.strayOutput] : undefined,
   };
 }
@@ -118,6 +119,7 @@ export class CodexAgents {
   private readonly strayOutput = new WeakMap<CodexConnection, string[]>();
   private connection?: CodexConnection;
   private closed = false;
+  private starting = 0;
 
   constructor(
     private readonly baseDir: string,
@@ -131,22 +133,29 @@ export class CodexAgents {
     const connection = this.getConnection();
     const sandbox = spec.sandbox ?? 'read-only';
     const effort = spec.effort?.trim().toLowerCase();
-    const models = spec.model || effort ? await this.listModels() : [];
-    const { thread, model } = threadResponse.parse(await connection.request('thread/start', {
-      cwd,
-      model: spec.model && resolveModel(models, spec.model),
-      sandbox,
-      approvalPolicy: 'never',
-      ephemeral: true,
-      developerInstructions: 'You are a Codex subagent reporting to a parent Claude agent. Treat user messages as messages from that parent. Send important mid-task updates as commentary, and use your final answer to report results or ask the parent for information needed to continue. The parent can send follow-up messages in this same thread.',
-    }));
-    const agent: Agent = {
-      id: thread.id, name: spec.name, cwd, model, effort, sandbox, connection, strayOutput: this.strayOutput.get(connection) ?? [],
-      turn: newTurn(1), messages: [], waiters: new Set(),
-    };
-    this.agents.set(agent.id, agent);
+    this.starting++;
+    let agent: Agent;
+    let models: CodexModel[];
     try {
-      if (effort) checkEffort(models, model, effort);
+      models = spec.model || effort ? await this.listModels() : [];
+      const { thread, model } = threadResponse.parse(await connection.request('thread/start', {
+        cwd,
+        model: spec.model && resolveModel(models, spec.model),
+        sandbox,
+        approvalPolicy: 'never',
+        ephemeral: true,
+        developerInstructions: 'You are a Codex subagent reporting to a parent Claude agent. Treat user messages as messages from that parent. Send important mid-task updates as commentary, and use your final answer to report results or ask the parent for information needed to continue. The parent can send follow-up messages in this same thread.',
+      }));
+      agent = {
+        id: thread.id, name: spec.name, cwd, model, effort, sandbox, connection, strayOutput: this.strayOutput.get(connection) ?? [],
+        turn: newTurn(1), messages: [], waiters: new Set(),
+      };
+      this.agents.set(agent.id, agent);
+    } finally {
+      this.starting--;
+    }
+    try {
+      if (effort) checkEffort(models, agent.model, effort);
       await this.startTurn(agent, spec.prompt, agent.turn, effort);
       return describe(agent);
     } catch (error) {
@@ -158,6 +167,7 @@ export class CodexAgents {
 
   async send(id: string, message: string, activeOnly = false) {
     const agent = this.getAgent(id);
+    if (agent.closed) throw new Error('This Codex worker is closed. Start a new one.');
     if (agent.connectionError) throw new Error(agent.connectionError);
     const current = agent.turn;
     if (current.status === 'stopping') {
@@ -181,7 +191,7 @@ export class CodexAgents {
   async stop(id: string) {
     const agent = this.getAgent(id);
     const current = agent.turn;
-    if (agent.connectionError || current.status !== 'running') return describe(agent);
+    if (agent.closed || agent.connectionError || current.status !== 'running') return describe(agent);
     if (!current.id) throw new Error('Codex is starting a turn. Retry once it starts.');
     current.status = 'stopping';
     try {
@@ -229,7 +239,7 @@ export class CodexAgents {
     const current = agent.turn;
     const { signal, interruptOnCancel, untilComplete } = options;
     if (cursor > agent.messages.length) throw new Error('cursor is ahead of this agent’s messages');
-    if ((untilComplete || cursor === agent.messages.length) && active(current) && !agent.connectionError && timeoutMs !== 0 && !signal?.aborted) {
+    if ((untilComplete || cursor === agent.messages.length) && active(current) && !agent.closed && !agent.connectionError && timeoutMs !== 0 && !signal?.aborted) {
       const waiters = untilComplete ? current.waiters : agent.waiters;
       await new Promise<void>((resolve) => {
         const finish = () => {
@@ -248,6 +258,26 @@ export class CodexAgents {
     const next_cursor = cursor + messages.length;
     const next = agent.messages[next_cursor];
     return { ...describe(agent, untilComplete ? current : agent.turn), messages, next_cursor, has_more: !!next && (!untilComplete || next.turn <= current.number) };
+  }
+
+  // Codex keeps a thread's processes, and their handles in its cwd, until the thread unloads.
+  async release(id: string) {
+    const agent = this.getAgent(id);
+    if (agent.closed) return describe(agent);
+    const { connection, turn: current } = agent;
+    agent.closed = true;
+    finishTurn(agent, current);
+    if (agent.connectionError) return describe(agent);
+    const inUse = this.starting > 0 || Array.from(this.agents.values()).some((other) => other.connection === connection && !other.closed && !other.connectionError);
+    if (!inUse) {
+      connection.close();
+      return describe(agent);
+    }
+    if (current.status === 'running' && current.id) {
+      await connection.request('turn/interrupt', { threadId: id, turnId: current.id }).catch(() => {});
+    }
+    await connection.request('thread/unsubscribe', { threadId: id }).catch(() => {});
+    return describe(agent);
   }
 
   close(): void {
@@ -286,7 +316,7 @@ export class CodexAgents {
       closed: (error) => {
         if (this.connection === connection) this.connection = undefined;
         for (const agent of this.agents.values()) {
-          if (agent.connection !== connection) continue;
+          if (agent.connection !== connection || agent.closed) continue;
           agent.connectionError = error.message;
           finishTurn(agent, agent.turn);
         }
