@@ -21,10 +21,27 @@ export interface ChatResult {
   generationMs?: number;
 }
 
+export interface ModelInfo {
+  id: string;
+  name?: string;
+  description?: string;
+  context?: number;
+  status?: string;
+}
+
+type ModelEntry = {
+  id: string;
+  name?: string;
+  description?: string;
+  context_length?: number;
+  meta?: { n_ctx?: number };
+  status?: { value?: string };
+};
+
 export interface ModelClient {
   chat(request: ChatRequest, signal: AbortSignal, onContent: (delta: string) => void): Promise<ChatResult>;
   contextSize(model?: string): Promise<number | undefined>;
-  models(): Promise<string[]>;
+  models(): Promise<ModelInfo[]>;
 }
 
 type Chunk = {
@@ -114,9 +131,16 @@ export class OpenAiCompatibleClient implements ModelClient {
     }
   }
 
-  async models(): Promise<string[]> {
-    const page = await (await this.fetch('/models', {})).json() as { data?: Array<{ id: string }> };
-    return (page.data ?? []).map(({ id }) => id);
+  // A proxy such as llama-swap adds each model's description, context and whether it's loaded; llama-server gives the id.
+  async models(): Promise<ModelInfo[]> {
+    const page = await (await this.fetch('/models', {})).json() as { data?: ModelEntry[] };
+    return (page.data ?? []).map((entry) => ({
+      id: entry.id,
+      ...(entry.name && entry.name !== entry.id && { name: entry.name }),
+      ...(entry.description && { description: entry.description }),
+      ...((entry.context_length ?? entry.meta?.n_ctx) && { context: entry.context_length ?? entry.meta?.n_ctx }),
+      ...(entry.status?.value && { status: entry.status.value }),
+    }));
   }
 
   // llama-server serves /props beside the /v1 API rather than under it.

@@ -197,7 +197,8 @@ export class LocalAgents {
   }
 
   async models() {
-    return { default: this.defaultModel, models: await this.client.models() };
+    const models = await this.client.models();
+    return { default: this.defaultModel ?? models[0]?.id, models };
   }
 
   async usage(): Promise<string> {
@@ -283,7 +284,7 @@ export class LocalAgents {
   private async modelFor(agent?: Agent): Promise<string | undefined> {
     const chosen = agent?.model ?? this.defaultModel;
     if (chosen) return chosen;
-    this.serverModel ??= this.client.models().then((models) => models[0], () => undefined);
+    this.serverModel ??= this.client.models().then((models) => models[0]?.id, () => undefined);
     return this.serverModel;
   }
 

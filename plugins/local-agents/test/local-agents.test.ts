@@ -29,7 +29,7 @@ function setup(replies: Reply[], context?: number) {
       return reply(request, signal, onContent);
     },
     contextSize: async () => context,
-    models: async () => ['qwen4'],
+    models: async () => [{ id: 'qwen4' }],
   };
   return { agents: new LocalAgents(dir, client, { defaultModel: 'qwen4', reportsDir: path.join(dir, 'reports'), version: 'test' }), requests };
 }
@@ -231,7 +231,7 @@ it('names the server\'s first model when none is configured, for proxies that ro
   const client: ModelClient = {
     async chat(request) { requests.push(request); return { content: 'hi', toolCalls: [] }; },
     contextSize: async (model) => { contextModels.push(model); return 131_072; },
-    models: async () => ['qwen4', 'other'],
+    models: async () => [{ id: 'qwen4' }, { id: 'other' }],
   };
   const agents = new LocalAgents(dir, client, { reportsDir: path.join(dir, 'reports') });
   await done(agents, (await agents.spawn({ prompt: 'x' })).agent_id);
@@ -245,5 +245,5 @@ it('rejects unknown agents and a missing cwd', async () => {
   const { agents } = setup([]);
   await expect(agents.spawn({ prompt: 'x', cwd: 'missing' })).rejects.toThrow(/cwd not found/);
   await expect(agents.send('nope', 'x')).rejects.toThrow(/Unknown local agent/);
-  expect(await agents.models()).toEqual({ default: 'qwen4', models: ['qwen4'] });
+  expect(await agents.models()).toEqual({ default: 'qwen4', models: [{ id: 'qwen4' }] });
 });

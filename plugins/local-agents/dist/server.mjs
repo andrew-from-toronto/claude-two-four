@@ -31217,7 +31217,8 @@ var LocalAgents = class {
     return { ...this.describe(agent), ...agent.turn.stream.snapshot() };
   }
   async models() {
-    return { default: this.defaultModel, models: await this.client.models() };
+    const models = await this.client.models();
+    return { default: this.defaultModel ?? models[0]?.id, models };
   }
   async usage() {
     const context = await this.contextSize();
@@ -31295,7 +31296,7 @@ var LocalAgents = class {
   async modelFor(agent) {
     const chosen = agent?.model ?? this.defaultModel;
     if (chosen) return chosen;
-    this.serverModel ??= this.client.models().then((models) => models[0], () => void 0);
+    this.serverModel ??= this.client.models().then((models) => models[0]?.id, () => void 0);
     return this.serverModel;
   }
   startTurn(agent, message, turn) {
@@ -31502,7 +31503,7 @@ function registerLocalTools(server, agents2) {
       prompt: nonempty.describe("Task and context to send to the worker"),
       name: string2().min(1).optional().describe("Display label for this subagent"),
       cwd: string2().min(1).optional().describe("Working directory, absolute or relative to the Claude project. Defaults to the project directory."),
-      model: string2().min(1).optional().describe("Model name from local_models. Defaults to LOCAL_AGENTS_MODEL, or whatever the server has loaded."),
+      model: string2().min(1).optional().describe("Model id from local_models, chosen by its description when the server offers several. Defaults to LOCAL_AGENTS_MODEL, else the server's first listed model."),
       effort: string2().min(1).optional().describe('Reasoning effort sent to the server as reasoning_effort, such as "low" or "high"; "none" turns thinking off. Kept for follow-up turns. Defaults to the model template\u2019s own setting.'),
       sandbox: _enum(["read-only", "workspace-write"]).optional().describe("Defaults to read-only (read, glob, search, ci). workspace-write adds edit, limited to cwd, and run, an unconfined shell.")
     })
@@ -31548,7 +31549,7 @@ function registerLocalTools(server, agents2) {
     inputSchema: object({})
   }, () => response(() => agents2.list()));
   server.registerTool("local_models", {
-    description: "List the models the local server offers, and the default.",
+    description: "List the models the local server offers, with each one's description of when to use it, context size and whether it is loaded (when the server reports them), and the default. Check it before picking a model for local_spawn: switching to a model that is not loaded can take a while.",
     inputSchema: object({}),
     annotations: { readOnlyHint: true }
   }, () => response(() => agents2.models()));
@@ -31647,9 +31648,16 @@ var OpenAiCompatibleClient = class {
       return this.fallbackContext;
     }
   }
+  // A proxy such as llama-swap adds each model's description, context and whether it's loaded; llama-server gives the id.
   async models() {
     const page = await (await this.fetch("/models", {})).json();
-    return (page.data ?? []).map(({ id }) => id);
+    return (page.data ?? []).map((entry) => ({
+      id: entry.id,
+      ...entry.name && entry.name !== entry.id && { name: entry.name },
+      ...entry.description && { description: entry.description },
+      ...(entry.context_length ?? entry.meta?.n_ctx) && { context: entry.context_length ?? entry.meta?.n_ctx },
+      ...entry.status?.value && { status: entry.status.value }
+    }));
   }
   // llama-server serves /props beside the /v1 API rather than under it.
   async fetch(route, init, serverRoot = false) {
@@ -31667,7 +31675,7 @@ var OpenAiCompatibleClient = class {
 };
 
 // src/server.ts
-var version3 = "0.2.4";
+var version3 = "0.2.5";
 var baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 var url2 = process.env.LOCAL_AGENTS_URL || "http://localhost:8080/v1";
 var fallbackContext = Number(process.env.LOCAL_AGENTS_CONTEXT) || void 0;

@@ -20,7 +20,7 @@ export function registerLocalTools(server: McpServer, agents: LocalAgents): void
       prompt: nonempty.describe('Task and context to send to the worker'),
       name: z.string().min(1).optional().describe('Display label for this subagent'),
       cwd: z.string().min(1).optional().describe('Working directory, absolute or relative to the Claude project. Defaults to the project directory.'),
-      model: z.string().min(1).optional().describe('Model name from local_models. Defaults to LOCAL_AGENTS_MODEL, or whatever the server has loaded.'),
+      model: z.string().min(1).optional().describe('Model id from local_models, chosen by its description when the server offers several. Defaults to LOCAL_AGENTS_MODEL, else the server\'s first listed model.'),
       effort: z.string().min(1).optional().describe('Reasoning effort sent to the server as reasoning_effort, such as "low" or "high"; "none" turns thinking off. Kept for follow-up turns. Defaults to the model template’s own setting.'),
       sandbox: z.enum(['read-only', 'workspace-write']).optional().describe('Defaults to read-only (read, glob, search, ci). workspace-write adds edit, limited to cwd, and run, an unconfined shell.'),
     }),
@@ -68,7 +68,7 @@ export function registerLocalTools(server: McpServer, agents: LocalAgents): void
   }, () => response(() => agents.list()));
 
   server.registerTool('local_models', {
-    description: 'List the models the local server offers, and the default.',
+    description: 'List the models the local server offers, with each one\'s description of when to use it, context size and whether it is loaded (when the server reports them), and the default. Check it before picking a model for local_spawn: switching to a model that is not loaded can take a while.',
     inputSchema: z.object({}),
     annotations: { readOnlyHint: true },
   }, () => response(() => agents.models()));

@@ -60,13 +60,19 @@ it('reads the context size from /props beside the /v1 API and falls back when un
   const url = await serve((request, response) => {
     if (request.url === '/props') response.end(JSON.stringify({ default_generation_settings: { n_ctx: 65536 } }));
     else if (request.url === '/props?model=qwen4') response.writeHead(404).end('loading');
-    else if (request.url === '/v1/models') response.end(JSON.stringify({ data: [{ id: 'qwen4' }] }));
+    else if (request.url === '/v1/models') response.end(JSON.stringify({ data: [
+      { id: 'qwen4', meta: { n_ctx: 65536 } },
+      { id: 'qwen4-mtp', name: 'qwen4-mtp', description: 'Faster on code', context_length: 131072, status: { value: 'unloaded' } },
+    ] }));
     else response.writeHead(404).end('missing');
   });
   const client = new OpenAiCompatibleClient(url, 8192);
   expect(await client.contextSize()).toBe(65536);
   expect(await client.contextSize('qwen4')).toBe(8192);
-  expect(await client.models()).toEqual(['qwen4']);
+  expect(await client.models()).toEqual([
+    { id: 'qwen4', context: 65536 },
+    { id: 'qwen4-mtp', description: 'Faster on code', context: 131072, status: 'unloaded' },
+  ]);
   expect(await new OpenAiCompatibleClient(`${url}/nested`, 8192).contextSize()).toBe(8192);
 });
 

@@ -60,6 +60,7 @@ Start the server first, for example `llama-server -hf unsloth/Qwen4-35B-A3B-GGUF
 
 In Claude Code, type `@` and select `local-agents:local`, then give it a task. It behaves like `codex-agents:codex`: a relay subagent, a live view in the transcript, a **Steer local agent** field, and `/local-usage` for each worker's token totals and context fill. The tools mirror the Codex ones with a `local_` prefix (`local_spawn`, `local_send`, `local_wait`, `local_stream`, `local_list`, `local_stop`, `local_close`, `local_models`, `local_usage`).
 
+- `local_models` lists each model with what the server reports about it: a proxy such as llama-swap adds the `description` from its config (say what each model is for there), the context size and whether it's loaded.
 - `effort` on `local_spawn` is sent as `reasoning_effort`; `none` also sets `enable_thinking: false` for Qwen-style templates.
 - `sandbox: "read-only"` (default) gives the model `read`, `glob`, `search` and `ci`. `workspace-write` adds `edit`, which refuses paths outside the worker's cwd (following symlinks and junctions), and `run`, a shell that is not confined.
 - A message sent during a turn is added before the model's next call.
