@@ -31086,6 +31086,8 @@ var MAX_STEPS = 200;
 var AUTO_REPORT_AFTER = 2;
 var MAX_TOOL_CHARS = 3e4;
 var KEEP_RECENT_TOOL_RESULTS = 4;
+var CONTEXT_EXCEEDED = /context size has been exceeded|exceeds? the (available )?context/i;
+var FALLBACK_TOKENS_PER_CHAR = 0.3;
 var ELIDED = "[Earlier tool output removed to save context. Run the tool again if you still need it.]";
 var INTERRUPTED = "Interrupted before this tool ran.";
 var active = (turn) => turn.status === "running" || turn.status === "stopping";
@@ -31311,8 +31313,7 @@ var LocalAgents = class {
         for (const queued of agent.queued.splice(0)) agent.history.push({ role: "user", content: queued });
         const messages = [{ role: "system", content: systemPrompt(agent) }, ...agent.history];
         await this.compact(agent, messages);
-        const rowId = `message-${step}`;
-        const result = await this.client.chat({ messages, tools: tools2, model: agent.model, effort: agent.effort }, signal, (delta) => turn.stream.append(rowId, delta));
+        const result = await this.chat(agent, turn, messages, tools2, `message-${step}`);
         turn.stats.modelCalls++;
         turn.stats.generatedTokens += result.completionTokens ?? 0;
         turn.stats.generationMs += result.generationMs ?? 0;
@@ -31436,17 +31437,43 @@ Expected: ${expected}` : what_happened;
       return void 0;
     }
   }
-  // Shrinks the oldest tool results to a stub once the estimated request nears the server's context size.
-  async compact(agent, messages) {
+  // The server's context can be shared with other workers, so a request that fit by our estimate can still overflow it.
+  async chat(agent, turn, messages, tools2, rowId) {
+    const request = { messages, tools: tools2, model: agent.model, effort: agent.effort };
+    try {
+      return await this.client.chat(request, turn.abort.signal, (delta) => turn.stream.append(rowId, delta));
+    } catch (error3) {
+      const message = error3 instanceof Error ? error3.message : String(error3);
+      if (turn.abort.signal.aborted || !CONTEXT_EXCEEDED.test(message)) throw error3;
+      const trimmed = await this.compact(agent, messages, true);
+      if (!trimmed) throw new Error(`${message} Nothing older was left to trim; other workers on the same server may be using its shared context.`);
+      const results = `${trimmed} older tool result${trimmed === 1 ? "" : "s"}`;
+      turn.stream.set(`${rowId}-trim`, { kind: "tool", title: "context", text: `The server ran out of context; trimmed ${results} and retried.`, status: "completed" });
+      try {
+        return await this.client.chat(request, turn.abort.signal, (delta) => turn.stream.append(`${rowId}-retry`, delta));
+      } catch (retryError) {
+        const retryMessage = retryError instanceof Error ? retryError.message : String(retryError);
+        if (!CONTEXT_EXCEEDED.test(retryMessage)) throw retryError;
+        throw new Error(`${retryMessage} It still did not fit after trimming ${results}; other workers on the same server may be using its shared context.`);
+      }
+    }
+  }
+  // Shrinks the oldest tool results to a stub once the estimated request nears the server's context size, or, when
+  // forced after the server ran out, down to half of it. Returns how many results it shrank.
+  async compact(agent, messages, force = false) {
     const context = await this.contextSize();
-    if (!context || !agent.density) return;
-    const estimate = () => chars(messages) * agent.density;
-    if (estimate() < context * 0.75) return;
+    const density = agent.density ?? FALLBACK_TOKENS_PER_CHAR;
+    if (!force && (!context || !agent.density)) return 0;
+    const estimate = () => chars(messages) * density;
+    if (!force && estimate() < context * 0.75) return 0;
     const results = agent.history.filter((message) => message.role === "tool" && message.content !== ELIDED);
+    let trimmed = 0;
     for (const message of results.slice(0, -KEEP_RECENT_TOOL_RESULTS)) {
       message.content = ELIDED;
-      if (estimate() < context * 0.5) return;
+      trimmed++;
+      if (context && estimate() < context * 0.5) break;
     }
+    return trimmed;
   }
 };
 
@@ -31631,7 +31658,7 @@ var OpenAiCompatibleClient = class {
 };
 
 // src/server.ts
-var version3 = "0.2.2";
+var version3 = "0.2.3";
 var baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 var url2 = process.env.LOCAL_AGENTS_URL || "http://localhost:8080/v1";
 var fallbackContext = Number(process.env.LOCAL_AGENTS_CONTEXT) || void 0;

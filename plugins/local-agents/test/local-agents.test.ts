@@ -199,6 +199,26 @@ it('elides the oldest tool results when the request nears the context size', asy
     .toEqual(['elided', 'elided', 'elided', 'kept', 'kept', 'kept', 'kept']);
 });
 
+it('trims older tool results and retries once when the server runs out of context', async () => {
+  await fs.writeFile(path.join(dir, 'a.txt'), 'alpha\n');
+  const reads = Array.from({ length: 6 }, (_, i) => use(call('read', { file_path: 'a.txt' }, `r${i}`)));
+  const overflow: Reply = () => { throw new Error('Model server error: Context size has been exceeded.'); };
+  const { agents, requests } = setup([...reads, overflow, say('done')], 100_000);
+  const result = await done(agents, (await agents.spawn({ prompt: 'Read a.txt six times' })).agent_id);
+  expect(result).toMatchObject({ status: 'completed', messages: [{ phase: 'final_answer', text: 'done' }] });
+  const retried = toolResults(requests.at(-1)!);
+  // These requests are tiny, so one trimmed result already brings the estimate under half the context.
+  expect(retried.map((text) => text.startsWith('[Earlier tool output removed'))).toEqual([true, false, false, false, false, false]);
+  expect(agents.stream(result.agent_id).rows).toEqual(expect.arrayContaining([expect.objectContaining({ title: 'context', text: expect.stringMatching(/trimmed 1 older tool result and retried/) })]));
+});
+
+it('fails the turn with the likely cause when trimming cannot make room', async () => {
+  const overflow: Reply = () => { throw new Error('Model server error: Context size has been exceeded.'); };
+  const { agents } = setup([overflow]);
+  const result = await done(agents, (await agents.spawn({ prompt: 'x' })).agent_id);
+  expect(result).toMatchObject({ status: 'failed', error: expect.stringMatching(/Context size has been exceeded\. Nothing older was left to trim; other workers/) });
+});
+
 it('clips long tool output, keeping the head and tail', () => {
   const text = `${'a'.repeat(50)}${'b'.repeat(50)}`;
   const clipped = clip(text, 20);

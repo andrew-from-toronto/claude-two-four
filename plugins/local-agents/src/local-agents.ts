@@ -71,6 +71,9 @@ export const MAX_STEPS = 200;
 const AUTO_REPORT_AFTER = 2;
 export const MAX_TOOL_CHARS = 30_000;
 const KEEP_RECENT_TOOL_RESULTS = 4;
+const CONTEXT_EXCEEDED = /context size has been exceeded|exceeds? the (available )?context/i;
+// Used to estimate a request's size before the server has reported a real token count.
+const FALLBACK_TOKENS_PER_CHAR = 0.3;
 const ELIDED = '[Earlier tool output removed to save context. Run the tool again if you still need it.]';
 const INTERRUPTED = 'Interrupted before this tool ran.';
 
@@ -301,8 +304,7 @@ export class LocalAgents {
         for (const queued of agent.queued.splice(0)) agent.history.push({ role: 'user', content: queued });
         const messages: ChatMessage[] = [{ role: 'system', content: systemPrompt(agent) }, ...agent.history];
         await this.compact(agent, messages);
-        const rowId = `message-${step}`;
-        const result = await this.client.chat({ messages, tools, model: agent.model, effort: agent.effort }, signal, (delta) => turn.stream.append(rowId, delta));
+        const result = await this.chat(agent, turn, messages, tools, `message-${step}`);
         turn.stats.modelCalls++;
         turn.stats.generatedTokens += result.completionTokens ?? 0;
         turn.stats.generationMs += result.generationMs ?? 0;
@@ -422,16 +424,43 @@ export class LocalAgents {
     }
   }
 
-  // Shrinks the oldest tool results to a stub once the estimated request nears the server's context size.
-  private async compact(agent: Agent, messages: ChatMessage[]): Promise<void> {
+  // The server's context can be shared with other workers, so a request that fit by our estimate can still overflow it.
+  private async chat(agent: Agent, turn: Turn, messages: ChatMessage[], tools: object[], rowId: string) {
+    const request = { messages, tools, model: agent.model, effort: agent.effort };
+    try {
+      return await this.client.chat(request, turn.abort.signal, (delta) => turn.stream.append(rowId, delta));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (turn.abort.signal.aborted || !CONTEXT_EXCEEDED.test(message)) throw error;
+      const trimmed = await this.compact(agent, messages, true);
+      if (!trimmed) throw new Error(`${message} Nothing older was left to trim; other workers on the same server may be using its shared context.`);
+      const results = `${trimmed} older tool result${trimmed === 1 ? '' : 's'}`;
+      turn.stream.set(`${rowId}-trim`, { kind: 'tool', title: 'context', text: `The server ran out of context; trimmed ${results} and retried.`, status: 'completed' });
+      try {
+        return await this.client.chat(request, turn.abort.signal, (delta) => turn.stream.append(`${rowId}-retry`, delta));
+      } catch (retryError) {
+        const retryMessage = retryError instanceof Error ? retryError.message : String(retryError);
+        if (!CONTEXT_EXCEEDED.test(retryMessage)) throw retryError;
+        throw new Error(`${retryMessage} It still did not fit after trimming ${results}; other workers on the same server may be using its shared context.`);
+      }
+    }
+  }
+
+  // Shrinks the oldest tool results to a stub once the estimated request nears the server's context size, or, when
+  // forced after the server ran out, down to half of it. Returns how many results it shrank.
+  private async compact(agent: Agent, messages: ChatMessage[], force = false): Promise<number> {
     const context = await this.contextSize();
-    if (!context || !agent.density) return;
-    const estimate = () => chars(messages) * agent.density!;
-    if (estimate() < context * 0.75) return;
+    const density = agent.density ?? FALLBACK_TOKENS_PER_CHAR;
+    if (!force && (!context || !agent.density)) return 0;
+    const estimate = () => chars(messages) * density;
+    if (!force && estimate() < context! * 0.75) return 0;
     const results = agent.history.filter((message): message is Extract<ChatMessage, { role: 'tool' }> => message.role === 'tool' && message.content !== ELIDED);
+    let trimmed = 0;
     for (const message of results.slice(0, -KEEP_RECENT_TOOL_RESULTS)) {
       message.content = ELIDED;
-      if (estimate() < context * 0.5) return;
+      trimmed++;
+      if (context && estimate() < context * 0.5) break;
     }
+    return trimmed;
   }
 }
