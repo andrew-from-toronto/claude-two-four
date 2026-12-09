@@ -31128,7 +31128,7 @@ function clip2(text, limit = MAX_TOOL_CHARS) {
 ${text.slice(-tail2)}`;
 }
 function systemPrompt(agent) {
-  const access = agent.sandbox === "workspace-write" ? "You can read anything, edit files inside the working directory, and run shell commands.\n\nWhen you edit, copy old_string exactly from the file as read shows it, without the line number and tab in front of each line. If an edit fails, its error shows the closest lines: read those lines again and retry with their exact text. edit treats CRLF and LF line endings as equal, so line endings are never why an edit fails. If it still fails after two retries, you may make the change with a script through run, but then your final answer must say which change you scripted and quote the last edit error, so Claude can review it." : "You are read-only: you can read and search files and CI results, but cannot edit files or run commands. If the task needs changes, describe them instead.";
+  const access = agent.sandbox === "workspace-write" ? "You can read anything, edit files inside the working directory, and run shell commands.\n\nUse read, glob, search and edit for looking at and changing files, never shell commands like Get-Content, Select-String, cat, grep, sed or scripts that write files. Use run for builds, tests, git and other programs, and fall back to it for files only when these tools cannot do what you need.\n\nWhen you edit, copy old_string exactly from the file as read shows it, without the line number and tab in front of each line. If an edit fails, its error shows the closest lines: read those lines again and retry with their exact text. edit treats CRLF and LF line endings as equal, so line endings are never why an edit fails. If it still fails after two retries, you may make the change with a script through run, but then your final answer must say which change you scripted and quote the last edit error, so Claude can review it." : "You are read-only: you can read and search files and CI results, but cannot edit files or run commands. If the task needs changes, describe them instead.";
   return [
     "You are a subagent working for Claude, a coding agent, on this computer. User messages come from Claude, not a human.",
     `Working directory: ${agent.cwd}. Platform: ${process.platform}. Date: ${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.`,
@@ -31631,7 +31631,7 @@ var OpenAiCompatibleClient = class {
 };
 
 // src/server.ts
-var version3 = "0.2.1";
+var version3 = "0.2.2";
 var baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 var url2 = process.env.LOCAL_AGENTS_URL || "http://localhost:8080/v1";
 var fallbackContext = Number(process.env.LOCAL_AGENTS_CONTEXT) || void 0;

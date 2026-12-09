@@ -73,6 +73,7 @@ it('keeps write tools out of read-only workers and confines edits to cwd', async
   expect(writes[0]!.tools.map((tool) => (tool as { function: { name: string } }).function.name)).toEqual(['read', 'glob', 'search', 'ci', 'edit', 'run', 'report_issue']);
   expect(toolResults(writes[1]!)[0]).toMatch(/^Refused: .*\n.*outside-/);
   expect(writes[0]!.messages[0]!.content).toMatch(/line endings are never why an edit fails/);
+  expect(writes[0]!.messages[0]!.content).toMatch(/Use read, glob, search and edit for looking at and changing files, never shell commands/);
   await expect(fs.stat(outside)).rejects.toThrow();
   expect(await fs.readFile(path.join(dir, 'inside.txt'), 'utf8')).toBe('ok');
 });
