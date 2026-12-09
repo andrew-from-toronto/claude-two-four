@@ -2,7 +2,7 @@
 
 <a href="https://www.urbandictionary.com/define.php?term=two-four"><img src="docs/two-four.png" alt="two-four: Canadian term referring to a case of beer containing twenty-four bottles"></a>
 
-A Claude Code marketplace with two independently installable plugins. `two-four` provides batch file edits, multi-pattern search, shell commands, GitHub Actions results, and Claude plan usage. `codex-agents` connects Claude to Codex subagents.
+A Claude Code marketplace with three independently installable plugins. `two-four` provides batch file edits, multi-pattern search, shell commands, GitHub Actions results, and Claude plan usage. `codex-agents` connects Claude to Codex subagents. `local-agents` runs subagents on a local model, such as Qwen on llama-server.
 
 ## Install
 
@@ -10,11 +10,12 @@ A Claude Code marketplace with two independently installable plugins. `two-four`
 /plugin marketplace add andrew-from-toronto/claude-two-four
 ```
 
-Install either plugin or both.
+Install any of the plugins.
 
 ```
 /plugin install two-four@claude-two-four
 /plugin install codex-agents@claude-two-four
+/plugin install local-agents@claude-two-four
 ```
 
 Needs Node 22 or later on the machine.
@@ -44,6 +45,27 @@ The parent can also call the MCP tools directly, except `codex_spawn`: the mod r
 | `codex_usage` | Shows the same allowance and worker token totals as `/codex-usage`. |
 
 Claude can run several workers in parallel and address each by its ID. Workers are scoped to the current plugin session. The MCP tools provide the lifecycle and mailbox, so Claude receives updates through `codex_wait`. Codex defaults to a read-only sandbox and uses its configured model. Pass `sandbox: "workspace-write"` when the task calls for changes. Codex runs under its own sandbox with approval prompts disabled.
+
+## Local Agents
+
+Runs subagents on any OpenAI-compatible chat server with tool calling, such as llama-server. The plugin runs the agent loop itself: it streams the model's replies, runs the tools it calls, and feeds the results back until it answers without a tool call.
+
+Start the server first, for example `llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS -ngl 99 -c 65536 -fa on`. Settings come from environment variables:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `LOCAL_AGENTS_URL` | `http://localhost:8080/v1` | The server's OpenAI-compatible base URL |
+| `LOCAL_AGENTS_MODEL` | none | Model name sent with each request; llama-server serving one model ignores it |
+| `LOCAL_AGENTS_CONTEXT` | none | Context size to assume when the server has no llama-server `/props` endpoint |
+
+In Claude Code, type `@` and select `local-agents:local`, then give it a task. It behaves like `codex-agents:codex`: a relay subagent, a live view in the transcript, a **Steer local agent** field, and `/local-usage` for each worker's token totals and context fill. The tools mirror the Codex ones with a `local_` prefix (`local_spawn`, `local_send`, `local_wait`, `local_stream`, `local_list`, `local_stop`, `local_close`, `local_models`, `local_usage`).
+
+- `effort` on `local_spawn` is sent as `reasoning_effort`; `none` also sets `enable_thinking: false` for Qwen-style templates.
+- `sandbox: "read-only"` (default) gives the model `read`, `glob`, `search` and `ci`. `workspace-write` adds `edit`, which refuses paths outside the worker's cwd (following symlinks and junctions), and `run`, a shell that is not confined.
+- A message sent during a turn is added before the model's next call.
+- Tool results over 30,000 characters keep their head and tail. When a request nears the server's context size, the oldest tool results, except the latest four, shrink to a stub.
+
+The model's tools are two-four's `edit`, `search`, `run` and `ci`, imported from `plugins/two-four/src`, so install two-four's dependencies before building or testing local-agents.
 
 ## Two-Four tools
 

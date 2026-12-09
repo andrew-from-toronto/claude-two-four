@@ -14,6 +14,11 @@
       "name": "codex-agents",
       "source": "./plugins/codex-agents",
       "description": "Delegate tasks to background Codex subagents, send messages, receive replies, and interrupt work"
+    },
+    {
+      "name": "local-agents",
+      "source": "./plugins/local-agents",
+      "description": "Delegate tasks to background subagents running on a local model server such as llama-server, with batch edit, search, run, read, glob and CI tools"
     }
   ]
 }

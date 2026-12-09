@@ -1,0 +1,4 @@
+{
+  "description": "Route messages to running local-model workers and show their usage",
+  "modules": ["./local.js"]
+}
