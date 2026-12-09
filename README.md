@@ -55,7 +55,7 @@ Start the server first, for example `llama-server -hf unsloth/Qwen4-35B-A3B-GGUF
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `LOCAL_AGENTS_URL` | `http://localhost:8080/v1` | The server's OpenAI-compatible base URL |
-| `LOCAL_AGENTS_MODEL` | none | Model name sent with each request; llama-server serving one model ignores it |
+| `LOCAL_AGENTS_MODEL` | the server's first listed model | Model name sent with each request. A proxy such as llama-swap starts that model on demand; llama-server serving one model ignores it |
 | `LOCAL_AGENTS_CONTEXT` | none | Context size to assume when the server has no llama-server `/props` endpoint |
 
 In Claude Code, type `@` and select `local-agents:local`, then give it a task. It behaves like `codex-agents:codex`: a relay subagent, a live view in the transcript, a **Steer local agent** field, and `/local-usage` for each worker's token totals and context fill. The tools mirror the Codex ones with a `local_` prefix (`local_spawn`, `local_send`, `local_wait`, `local_stream`, `local_list`, `local_stop`, `local_close`, `local_models`, `local_usage`).

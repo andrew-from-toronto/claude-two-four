@@ -31159,6 +31159,7 @@ var LocalAgents = class {
   client;
   agents = /* @__PURE__ */ new Map();
   context;
+  serverModel;
   defaultModel;
   reportsDir;
   version;
@@ -31288,7 +31289,14 @@ var LocalAgents = class {
     return agent;
   }
   contextSize() {
-    return this.context ??= this.client.contextSize();
+    return this.context ??= this.modelFor().then((model) => this.client.contextSize(model));
+  }
+  // A proxy such as llama-swap routes by the request's model, so name one even when none was configured.
+  async modelFor(agent) {
+    const chosen = agent?.model ?? this.defaultModel;
+    if (chosen) return chosen;
+    this.serverModel ??= this.client.models().then((models) => models[0], () => void 0);
+    return this.serverModel;
   }
   startTurn(agent, message, turn) {
     agent.turn = turn;
@@ -31439,7 +31447,7 @@ Expected: ${expected}` : what_happened;
   }
   // The server's context can be shared with other workers, so a request that fit by our estimate can still overflow it.
   async chat(agent, turn, messages, tools2, rowId) {
-    const request = { messages, tools: tools2, model: agent.model, effort: agent.effort };
+    const request = { messages, tools: tools2, model: await this.modelFor(agent), effort: agent.effort };
     try {
       return await this.client.chat(request, turn.abort.signal, (delta) => turn.stream.append(rowId, delta));
     } catch (error3) {
@@ -31630,9 +31638,10 @@ var OpenAiCompatibleClient = class {
     result.toolCalls = calls.filter(Boolean).map((call, i) => ({ ...call, id: call.id || `call_${i}` }));
     return result;
   }
-  async contextSize() {
+  // A proxy such as llama-swap answers /props only for the model named in the query; llama-server ignores it.
+  async contextSize(model) {
     try {
-      const props = await (await this.fetch("/props", {}, true)).json();
+      const props = await (await this.fetch(`/props${model ? `?model=${encodeURIComponent(model)}` : ""}`, {}, true)).json();
       return props.default_generation_settings?.n_ctx ?? this.fallbackContext;
     } catch {
       return this.fallbackContext;
@@ -31658,7 +31667,7 @@ var OpenAiCompatibleClient = class {
 };
 
 // src/server.ts
-var version3 = "0.2.3";
+var version3 = "0.2.4";
 var baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 var url2 = process.env.LOCAL_AGENTS_URL || "http://localhost:8080/v1";
 var fallbackContext = Number(process.env.LOCAL_AGENTS_CONTEXT) || void 0;

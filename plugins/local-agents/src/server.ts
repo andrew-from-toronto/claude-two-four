@@ -4,7 +4,7 @@ import { LocalAgents } from './local-agents.js';
 import { registerLocalTools } from './local-tools.js';
 import { OpenAiCompatibleClient } from './model-client.js';
 
-const version = '0.2.3';
+const version = '0.2.4';
 const baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 const url = process.env.LOCAL_AGENTS_URL || 'http://localhost:8080/v1';
 const fallbackContext = Number(process.env.LOCAL_AGENTS_CONTEXT) || undefined;

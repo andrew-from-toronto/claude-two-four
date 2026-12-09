@@ -59,11 +59,13 @@ it('streams content, assembles split tool calls and reads usage', async () => {
 it('reads the context size from /props beside the /v1 API and falls back when unavailable', async () => {
   const url = await serve((request, response) => {
     if (request.url === '/props') response.end(JSON.stringify({ default_generation_settings: { n_ctx: 65536 } }));
+    else if (request.url === '/props?model=qwen4') response.writeHead(404).end('loading');
     else if (request.url === '/v1/models') response.end(JSON.stringify({ data: [{ id: 'qwen4' }] }));
     else response.writeHead(404).end('missing');
   });
   const client = new OpenAiCompatibleClient(url, 8192);
   expect(await client.contextSize()).toBe(65536);
+  expect(await client.contextSize('qwen4')).toBe(8192);
   expect(await client.models()).toEqual(['qwen4']);
   expect(await new OpenAiCompatibleClient(`${url}/nested`, 8192).contextSize()).toBe(8192);
 });

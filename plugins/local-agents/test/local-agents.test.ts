@@ -225,6 +225,22 @@ it('clips long tool output, keeping the head and tail', () => {
   expect(clipped).toMatch(/^a{14}\n\n\[\.\.\. 80 characters cut \.\.\.\]\n\nb{6}$/);
 });
 
+it('names the server\'s first model when none is configured, for proxies that route by model', async () => {
+  const requests: ChatRequest[] = [];
+  const contextModels: Array<string | undefined> = [];
+  const client: ModelClient = {
+    async chat(request) { requests.push(request); return { content: 'hi', toolCalls: [] }; },
+    contextSize: async (model) => { contextModels.push(model); return 131_072; },
+    models: async () => ['qwen4', 'other'],
+  };
+  const agents = new LocalAgents(dir, client, { reportsDir: path.join(dir, 'reports') });
+  await done(agents, (await agents.spawn({ prompt: 'x' })).agent_id);
+  await done(agents, (await agents.spawn({ prompt: 'y', model: 'other' })).agent_id);
+  expect(requests.map((r) => r.model)).toEqual(['qwen4', 'other']);
+  expect(await agents.usage()).toMatch(/Context per worker: 131072 tokens/);
+  expect(contextModels).toEqual(['qwen4']);
+});
+
 it('rejects unknown agents and a missing cwd', async () => {
   const { agents } = setup([]);
   await expect(agents.spawn({ prompt: 'x', cwd: 'missing' })).rejects.toThrow(/cwd not found/);

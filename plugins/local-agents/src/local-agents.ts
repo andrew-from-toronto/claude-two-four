@@ -133,6 +133,7 @@ function closeOpenToolCalls(history: ChatMessage[]): void {
 export class LocalAgents {
   private readonly agents = new Map<string, Agent>();
   private context?: Promise<number | undefined>;
+  private serverModel?: Promise<string | undefined>;
   private readonly defaultModel: string | undefined;
   private readonly reportsDir: string;
   private readonly version: string;
@@ -275,7 +276,15 @@ export class LocalAgents {
   }
 
   private contextSize(): Promise<number | undefined> {
-    return this.context ??= this.client.contextSize();
+    return this.context ??= this.modelFor().then((model) => this.client.contextSize(model));
+  }
+
+  // A proxy such as llama-swap routes by the request's model, so name one even when none was configured.
+  private async modelFor(agent?: Agent): Promise<string | undefined> {
+    const chosen = agent?.model ?? this.defaultModel;
+    if (chosen) return chosen;
+    this.serverModel ??= this.client.models().then((models) => models[0], () => undefined);
+    return this.serverModel;
   }
 
   private startTurn(agent: Agent, message: string, turn: Turn): void {
@@ -426,7 +435,7 @@ export class LocalAgents {
 
   // The server's context can be shared with other workers, so a request that fit by our estimate can still overflow it.
   private async chat(agent: Agent, turn: Turn, messages: ChatMessage[], tools: object[], rowId: string) {
-    const request = { messages, tools, model: agent.model, effort: agent.effort };
+    const request = { messages, tools, model: await this.modelFor(agent), effort: agent.effort };
     try {
       return await this.client.chat(request, turn.abort.signal, (delta) => turn.stream.append(rowId, delta));
     } catch (error) {

@@ -23,7 +23,7 @@ export interface ChatResult {
 
 export interface ModelClient {
   chat(request: ChatRequest, signal: AbortSignal, onContent: (delta: string) => void): Promise<ChatResult>;
-  contextSize(): Promise<number | undefined>;
+  contextSize(model?: string): Promise<number | undefined>;
   models(): Promise<string[]>;
 }
 
@@ -104,9 +104,10 @@ export class OpenAiCompatibleClient implements ModelClient {
     return result;
   }
 
-  async contextSize(): Promise<number | undefined> {
+  // A proxy such as llama-swap answers /props only for the model named in the query; llama-server ignores it.
+  async contextSize(model?: string): Promise<number | undefined> {
     try {
-      const props = await (await this.fetch('/props', {}, true)).json() as { default_generation_settings?: { n_ctx?: number } };
+      const props = await (await this.fetch(`/props${model ? `?model=${encodeURIComponent(model)}` : ''}`, {}, true)).json() as { default_generation_settings?: { n_ctx?: number } };
       return props.default_generation_settings?.n_ctx ?? this.fallbackContext;
     } catch {
       return this.fallbackContext;
