@@ -13,7 +13,7 @@ const USAGE_DESCRIPTION = `Show this Claude account's plan usage: session (5-hou
 const baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 
 const handle = serveStdio(() => {
-  const server = new McpServer({ name: 'two-four', version: '0.4.1' });
+  const server = new McpServer({ name: 'two-four', version: '0.4.2' });
   server.registerTool(
     'edit',
     {

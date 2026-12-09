@@ -24412,8 +24412,9 @@ function applyEdit(state, spec) {
   const ranges = locate(state.text, spec.old_string);
   if (ranges.length === 0) {
     const hint = closestLines(state.text, spec.old_string);
-    return hint ? `old_string not found; closest lines:
-${hint}` : "old_string not found";
+    const after = state.edits > 0 ? ` after the batch's ${state.edits} earlier edit${state.edits === 1 ? "" : "s"} to this file` : "";
+    return hint ? `old_string not found${after}; closest lines${after ? " as those edits left them" : ""}:
+${hint}` : `old_string not found${after}`;
   }
   if (ranges.length > 1 && !spec.replace_all) {
     return `old_string matches ${ranges.length} times; add surrounding context or set replace_all`;
@@ -25052,7 +25053,7 @@ function money(v) {
 var USAGE_DESCRIPTION = `Show this Claude account's plan usage: session (5-hour) and weekly limit percentages with reset times, plus extra-usage spend. Same data as Claude Code's /usage, read with the CLI's own login.`;
 var baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 var handle = serveStdio(() => {
-  const server = new McpServer({ name: "two-four", version: "0.4.1" });
+  const server = new McpServer({ name: "two-four", version: "0.4.2" });
   server.registerTool(
     "edit",
     {

@@ -129,6 +129,20 @@ describe('runBatch', () => {
     if (!result.ok) expect(result.failures[0]!.reason).toContain('2: function betaHandler() {}');
   });
 
+  it('says when the closest lines reflect earlier edits in the batch', async () => {
+    await writeFile(p('a.ts'), 'run([runParam])\nlink([runParam])\n');
+    const result = await runBatch([
+      { file_path: p('a.ts'), old_string: '[runParam]', new_string: '[runParams]', replace_all: true },
+      { file_path: p('a.ts'), old_string: 'link([runParam])', new_string: 'x' },
+    ], dir);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.failures[0]!.reason).toMatch(/^old_string not found after the batch's 1 earlier edit to this file; closest lines as those edits left them:\n/);
+      expect(result.failures[0]!.reason).toContain('2: link([runParams])');
+    }
+    expect(await read('a.ts')).toBe('run([runParam])\nlink([runParam])\n');
+  });
+
   it('rejects identical old and new text', async () => {
     await writeFile(p('a.txt'), 'same');
     const result = await runBatch([{ file_path: p('a.txt'), old_string: 'same', new_string: 'same' }], dir);

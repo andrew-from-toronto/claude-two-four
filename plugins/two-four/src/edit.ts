@@ -188,7 +188,9 @@ function applyEdit(state: FileState, spec: EditSpec): string | null {
   const ranges = locate(state.text, spec.old_string);
   if (ranges.length === 0) {
     const hint = closestLines(state.text, spec.old_string);
-    return hint ? `old_string not found; closest lines:\n${hint}` : 'old_string not found';
+    // Earlier edits in the batch change the text searched, so say the hint isn't the file on disk.
+    const after = state.edits > 0 ? ` after the batch's ${state.edits} earlier edit${state.edits === 1 ? '' : 's'} to this file` : '';
+    return hint ? `old_string not found${after}; closest lines${after ? ' as those edits left them' : ''}:\n${hint}` : `old_string not found${after}`;
   }
   if (ranges.length > 1 && !spec.replace_all) {
     return `old_string matches ${ranges.length} times; add surrounding context or set replace_all`;

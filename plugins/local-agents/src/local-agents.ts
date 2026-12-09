@@ -375,7 +375,9 @@ export class LocalAgents {
   private async recordCall(agent: Agent, turn: Turn, name: string, rawArguments: string, result: { ok: boolean; text: string }): Promise<void> {
     turn.calls.push({ name, arguments: rawArguments, ok: result.ok, result: result.text, at: new Date().toISOString() });
     const streak = turn.failStreak;
-    if (result.ok) {
+    // A command that ran and exited non-zero is the command's result, not a tool fault.
+    const commandExited = name === 'run' && /^exit -?\d+ in /.test(result.text);
+    if (result.ok || commandExited) {
       streak.count = 0;
       return;
     }

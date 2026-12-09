@@ -24549,8 +24549,9 @@ function applyEdit(state, spec) {
   const ranges = locate(state.text, spec.old_string);
   if (ranges.length === 0) {
     const hint = closestLines(state.text, spec.old_string);
-    return hint ? `old_string not found; closest lines:
-${hint}` : "old_string not found";
+    const after = state.edits > 0 ? ` after the batch's ${state.edits} earlier edit${state.edits === 1 ? "" : "s"} to this file` : "";
+    return hint ? `old_string not found${after}; closest lines${after ? " as those edits left them" : ""}:
+${hint}` : `old_string not found${after}`;
   }
   if (ranges.length > 1 && !spec.replace_all) {
     return `old_string matches ${ranges.length} times; add surrounding context or set replace_all`;
@@ -31383,7 +31384,8 @@ ${result.text}`
   async recordCall(agent, turn, name, rawArguments, result) {
     turn.calls.push({ name, arguments: rawArguments, ok: result.ok, result: result.text, at: (/* @__PURE__ */ new Date()).toISOString() });
     const streak = turn.failStreak;
-    if (result.ok) {
+    const commandExited = name === "run" && /^exit -?\d+ in /.test(result.text);
+    if (result.ok || commandExited) {
       streak.count = 0;
       return;
     }
@@ -31629,7 +31631,7 @@ var OpenAiCompatibleClient = class {
 };
 
 // src/server.ts
-var version3 = "0.2.0";
+var version3 = "0.2.1";
 var baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 var url2 = process.env.LOCAL_AGENTS_URL || "http://localhost:8080/v1";
 var fallbackContext = Number(process.env.LOCAL_AGENTS_CONTEXT) || void 0;

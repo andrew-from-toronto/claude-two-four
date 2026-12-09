@@ -118,6 +118,14 @@ it('files a report itself when the same tool fails twice in a row, once per tool
   expect(report).toContain('## Tool calls this turn (2)');
 });
 
+it('does not auto-report commands that ran and exited non-zero', async () => {
+  const fail = (id: string) => use(call('run', { command: 'exit 3', shell: 'bash' }, id));
+  const { agents } = setup([fail('a'), fail('b'), say('tests still fail')]);
+  const result = await done(agents, (await agents.spawn({ prompt: 'Run the tests', sandbox: 'workspace-write' })).agent_id);
+  expect(result.stats).toMatchObject({ tool_calls: 2, failed_tool_calls: 2 });
+  expect(result.reports).toBeUndefined();
+});
+
 it('returns invalid tool arguments to the model instead of failing the turn', async () => {
   const bad = { id: 'bad', type: 'function' as const, function: { name: 'read', arguments: '{"file_path":' } };
   const { agents, requests } = setup([() => ({ content: '', toolCalls: [bad] }), use(call('read', {})), say('gave up')]);

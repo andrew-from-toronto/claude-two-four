@@ -1,7 +1,7 @@
 {
   "name": "two-four",
   "description": "Batch file edits, multi-pattern search, shell commands with saved output and a digest, GitHub Actions results and Claude plan usage, in one MCP server",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "author": {
     "name": "andrew-from-toronto"
   },
