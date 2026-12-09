@@ -31,7 +31,7 @@ function setup(replies: Reply[], context?: number) {
     contextSize: async () => context,
     models: async () => ['qwen4'],
   };
-  return { agents: new LocalAgents(dir, client, 'qwen4'), requests };
+  return { agents: new LocalAgents(dir, client, { defaultModel: 'qwen4', reportsDir: path.join(dir, 'reports'), version: 'test' }), requests };
 }
 
 const done = (agents: LocalAgents, id: string, cursor = 0) => agents.wait(id, cursor, undefined, { untilComplete: true });
@@ -52,7 +52,7 @@ it('runs tools until the model replies, then reports the final answer', async ()
   expect(agents.list()[0]!.stats).toMatchObject({ model_calls: 2, tool_calls: 1, generated_tokens: 50, tokens_per_second: 100 });
   expect(await agents.usage()).toMatch(/1 turns, .*2 model calls, 1 tool calls \(0 rejected, 0 failed\), 100 tok\/s/);
   expect(requests[0]!.messages[0]).toMatchObject({ role: 'system' });
-  expect(requests[0]!.tools.map((tool) => (tool as { function: { name: string } }).function.name)).toEqual(['read', 'glob', 'search', 'ci']);
+  expect(requests[0]!.tools.map((tool) => (tool as { function: { name: string } }).function.name)).toEqual(['read', 'glob', 'search', 'ci', 'report_issue']);
   expect(toolResults(requests[1]!)).toEqual(['1\talpha\n2\tbeta']);
   expect(agents.stream(worker.agent_id).rows).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'tool', title: 'read a.txt', status: 'completed' })]));
 });
@@ -70,10 +70,52 @@ it('keeps write tools out of read-only workers and confines edits to cwd', async
     say('done'),
   ]);
   await done(agents, (await agents.spawn({ prompt: 'Edit', sandbox: 'workspace-write' })).agent_id);
-  expect(writes[0]!.tools.map((tool) => (tool as { function: { name: string } }).function.name)).toEqual(['read', 'glob', 'search', 'ci', 'edit', 'run']);
+  expect(writes[0]!.tools.map((tool) => (tool as { function: { name: string } }).function.name)).toEqual(['read', 'glob', 'search', 'ci', 'edit', 'run', 'report_issue']);
   expect(toolResults(writes[1]!)[0]).toMatch(/^Refused: .*\n.*outside-/);
+  expect(writes[0]!.messages[0]!.content).toMatch(/line endings are never why an edit fails/);
   await expect(fs.stat(outside)).rejects.toThrow();
   expect(await fs.readFile(path.join(dir, 'inside.txt'), 'utf8')).toBe('ok');
+});
+
+it('shows why an edit failed in the live view', async () => {
+  await fs.writeFile(path.join(dir, 'a.txt'), 'alpha\n');
+  const { agents } = setup([use(call('edit', { edits: [{ file_path: 'a.txt', old_string: 'missing', new_string: 'x' }] }, 'e1')), say('done')]);
+  const worker = await agents.spawn({ prompt: 'Edit', sandbox: 'workspace-write' });
+  await done(agents, worker.agent_id);
+  expect(agents.stream(worker.agent_id).rows[0]).toMatchObject({ kind: 'fileChange', status: 'failed', text: expect.stringMatching(/^a\.txt\nNo files changed\..*old_string not found/s) });
+});
+
+it('files a worker report with every tool call of the turn and lists it on the result', async () => {
+  await fs.writeFile(path.join(dir, 'a.txt'), 'alpha\r\n');
+  const { agents, requests } = setup([
+    use(call('edit', { edits: [{ file_path: 'a.txt', old_string: 'alpah', new_string: 'x' }] }, 'e1')),
+    use(call('report_issue', { title: 'edit cannot find text', what_happened: 'edit said old_string not found', expected: 'a match' }, 'r1')),
+    say('done'),
+  ]);
+  const worker = await agents.spawn({ prompt: 'Rename alpha', sandbox: 'workspace-write', name: 'rename' });
+  const result = await done(agents, worker.agent_id);
+  expect(requests[0]!.tools.map((tool) => (tool as { function: { name: string } }).function.name)).toContain('report_issue');
+  expect(result.reports).toHaveLength(1);
+  const report = await fs.readFile(result.reports![0]!, 'utf8');
+  expect(report).toMatch(/^# edit cannot find text/);
+  expect(report).toContain('Filed by the worker');
+  expect(report).toContain('Expected: a match');
+  expect(report).toContain('Rename alpha');
+  expect(report).toContain('"old_string": "alpah"');
+  expect(report).toMatch(/### 1\. edit: FAILED[\s\S]*old_string not found/);
+  expect(toolResults(requests[2]!)[1]).toMatch(/^Report saved to .*reports/);
+  expect(agents.list()[0]!.stats).toMatchObject({ tool_calls: 2, failed_tool_calls: 1 });
+});
+
+it('files a report itself when the same tool fails twice in a row, once per tool', async () => {
+  const bad = (id: string) => use(call('read', { file_path: 'missing.txt' }, id));
+  const { agents } = setup([bad('a'), bad('b'), bad('c'), say('gave up')]);
+  const result = await done(agents, (await agents.spawn({ prompt: 'Read missing.txt' })).agent_id);
+  expect(result.reports).toHaveLength(1);
+  const report = await fs.readFile(result.reports![0]!, 'utf8');
+  expect(report).toMatch(/^# read failed 2 times in a row/);
+  expect(report).toContain('local-agents plugin automatically');
+  expect(report).toContain('## Tool calls this turn (2)');
 });
 
 it('returns invalid tool arguments to the model instead of failing the turn', async () => {

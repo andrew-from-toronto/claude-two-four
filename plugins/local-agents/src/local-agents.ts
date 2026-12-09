@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { LiveStream } from './live-stream.js';
 import type { ChatMessage, ModelClient } from './model-client.js';
+import { type CallRecord, defaultReportsDir, REPORT_TOOL_NAME, reportSpec, reportTool, writeReport } from './reports.js';
 import { type Mode, prepareCall, toolDefinitions } from './worker-tools.js';
 
 type Status = 'running' | 'stopping' | 'completed' | 'interrupted' | 'failed';
@@ -18,7 +19,20 @@ type Stats = {
   generationMs: number;
   promptMs: number;
 };
-type Turn = { number: number; status: Status; error?: string; abort: AbortController; waiters: Set<() => void>; stream: LiveStream; stats: Stats };
+type Turn = {
+  number: number;
+  status: Status;
+  error?: string;
+  abort: AbortController;
+  waiters: Set<() => void>;
+  stream: LiveStream;
+  stats: Stats;
+  task: string;
+  calls: CallRecord[];
+  reports: string[];
+  failStreak: { name: string; count: number };
+  autoReported: Set<string>;
+};
 type Agent = {
   id: string;
   name?: string;
@@ -47,15 +61,23 @@ export interface SpawnSpec {
   sandbox?: Mode;
 }
 
+export interface LocalAgentsOptions {
+  defaultModel?: string | undefined;
+  reportsDir?: string;
+  version?: string;
+}
+
 export const MAX_STEPS = 200;
+const AUTO_REPORT_AFTER = 2;
 export const MAX_TOOL_CHARS = 30_000;
 const KEEP_RECENT_TOOL_RESULTS = 4;
 const ELIDED = '[Earlier tool output removed to save context. Run the tool again if you still need it.]';
 const INTERRUPTED = 'Interrupted before this tool ran.';
 
 const active = (turn: Turn) => turn.status === 'running' || turn.status === 'stopping';
-const newTurn = (number: number): Turn => ({
+const newTurn = (number: number, task: string): Turn => ({
   number, status: 'running', abort: new AbortController(), waiters: new Set(), stream: new LiveStream(),
+  task, calls: [], reports: [], failStreak: { name: '', count: 0 }, autoReported: new Set(),
   stats: { startedAt: Date.now(), modelCalls: 0, toolCalls: 0, rejectedToolCalls: 0, failedToolCalls: 0, generatedTokens: 0, generationMs: 0, promptMs: 0 },
 });
 
@@ -84,13 +106,14 @@ export function clip(text: string, limit = MAX_TOOL_CHARS): string {
 
 function systemPrompt(agent: Agent): string {
   const access = agent.sandbox === 'workspace-write'
-    ? 'You can read anything, edit files inside the working directory, and run shell commands.'
+    ? 'You can read anything, edit files inside the working directory, and run shell commands.\n\nWhen you edit, copy old_string exactly from the file as read shows it, without the line number and tab in front of each line. If an edit fails, its error shows the closest lines: read those lines again and retry with their exact text. edit treats CRLF and LF line endings as equal, so line endings are never why an edit fails. If it still fails after two retries, you may make the change with a script through run, but then your final answer must say which change you scripted and quote the last edit error, so Claude can review it.'
     : 'You are read-only: you can read and search files and CI results, but cannot edit files or run commands. If the task needs changes, describe them instead.';
   return [
     'You are a subagent working for Claude, a coding agent, on this computer. User messages come from Claude, not a human.',
     `Working directory: ${agent.cwd}. Platform: ${process.platform}. Date: ${new Date().toISOString().slice(0, 10)}.`,
     access,
     'Use the tools to look at the actual code rather than guessing. Batch work: search takes several patterns at once, and edit takes many edits in one call.',
+    `If a tool fails in a way you cannot explain, or you work around a tool, call ${REPORT_TOOL_NAME}: say what you did and what came back, not a guessed cause. It attaches your tool calls for Claude to investigate. Then carry on with the task.`,
     'When you are done, reply without calling a tool. That reply goes back to Claude: report what you found or changed, concisely, with file paths and line numbers, or ask for what you need to continue.',
   ].join('\n\n');
 }
@@ -107,19 +130,26 @@ function closeOpenToolCalls(history: ChatMessage[]): void {
 export class LocalAgents {
   private readonly agents = new Map<string, Agent>();
   private context?: Promise<number | undefined>;
+  private readonly defaultModel: string | undefined;
+  private readonly reportsDir: string;
+  private readonly version: string;
 
   constructor(
     private readonly baseDir: string,
     private readonly client: ModelClient,
-    private readonly defaultModel?: string,
-  ) {}
+    options: LocalAgentsOptions = {},
+  ) {
+    this.defaultModel = options.defaultModel;
+    this.reportsDir = options.reportsDir ?? defaultReportsDir();
+    this.version = options.version ?? 'dev';
+  }
 
   async spawn(spec: SpawnSpec) {
     const cwd = path.resolve(this.baseDir, spec.cwd ?? '.');
     if (!(await stat(cwd).then((entry) => entry.isDirectory(), () => false))) throw new Error(`cwd not found: ${cwd}`);
     const agent: Agent = {
       id: randomUUID().slice(0, 8), name: spec.name, cwd, model: spec.model ?? this.defaultModel, effort: spec.effort?.trim().toLowerCase() || undefined,
-      sandbox: spec.sandbox ?? 'read-only', history: [], queued: [], turn: newTurn(1), turns: [], messages: [],
+      sandbox: spec.sandbox ?? 'read-only', history: [], queued: [], turn: newTurn(1, spec.prompt), turns: [], messages: [],
       usage: { promptTokens: 0, completionTokens: 0, contextTokens: 0 }, waiters: new Set(),
     };
     this.agents.set(agent.id, agent);
@@ -140,7 +170,7 @@ export class LocalAgents {
       return { ...this.describe(agent), delivery: 'steered' };
     }
     if (activeOnly) return { ...this.describe(agent), delivery: 'not_active' };
-    this.startTurn(agent, message, newTurn(current.number + 1));
+    this.startTurn(agent, message, newTurn(current.number + 1, message));
     return { ...this.describe(agent), delivery: 'new_turn' };
   }
 
@@ -231,6 +261,7 @@ export class LocalAgents {
       status: agent.closed ? 'closed' : current.status,
       error: agent.closed ? undefined : current.error,
       stats: summarize([current.stats]),
+      reports: current.reports.length ? [...current.reports] : undefined,
     };
   }
 
@@ -262,7 +293,7 @@ export class LocalAgents {
   }
 
   private async runTurn(agent: Agent, turn: Turn): Promise<void> {
-    const tools = toolDefinitions(agent.sandbox);
+    const tools = [...toolDefinitions(agent.sandbox), reportTool];
     const { signal } = turn.abort;
     try {
       for (let step = 0; ; step++) {
@@ -312,11 +343,13 @@ export class LocalAgents {
   }
 
   private async runTool(agent: Agent, turn: Turn, id: string, name: string, rawArguments: string): Promise<string> {
-    const prepared = prepareCall(agent.sandbox, name, rawArguments);
     turn.stats.toolCalls++;
+    if (name === REPORT_TOOL_NAME) return this.reportFromWorker(agent, turn, id, rawArguments);
+    const prepared = prepareCall(agent.sandbox, name, rawArguments);
     if (!prepared.ok) {
       turn.stats.rejectedToolCalls++;
       turn.stream.set(id, { kind: 'tool', title: name, text: prepared.text, status: 'rejected' });
+      await this.recordCall(agent, turn, name, rawArguments, { ok: false, text: prepared.text });
       return prepared.text;
     }
     const { activity } = prepared;
@@ -332,9 +365,59 @@ export class LocalAgents {
     turn.stream.set(id, {
       ...activity,
       status: exit !== undefined ? `exit ${exit}` : result.ok ? 'completed' : 'failed',
-      text: activity.kind === 'fileChange' ? activity.text : result.text,
+      text: activity.kind !== 'fileChange' ? result.text : result.ok ? activity.text : `${activity.text}\n${result.text}`,
     });
+    await this.recordCall(agent, turn, name, rawArguments, result);
     return clip(result.text);
+  }
+
+  // Keeps every call with its full result for reports, and files one automatically when a tool keeps failing.
+  private async recordCall(agent: Agent, turn: Turn, name: string, rawArguments: string, result: { ok: boolean; text: string }): Promise<void> {
+    turn.calls.push({ name, arguments: rawArguments, ok: result.ok, result: result.text, at: new Date().toISOString() });
+    const streak = turn.failStreak;
+    if (result.ok) {
+      streak.count = 0;
+      return;
+    }
+    streak.count = streak.name === name ? streak.count + 1 : 1;
+    streak.name = name;
+    if (streak.count < AUTO_REPORT_AFTER || turn.autoReported.has(name)) return;
+    turn.autoReported.add(name);
+    const title = `${name} failed ${AUTO_REPORT_AFTER} times in a row`;
+    await this.fileReport(agent, turn, `auto-${turn.calls.length}`, { filedBy: 'plugin', title, body: `Filed automatically after ${AUTO_REPORT_AFTER} consecutive failures of ${name}. The worker did not describe the problem; see the tool calls below.` });
+  }
+
+  private async reportFromWorker(agent: Agent, turn: Turn, id: string, rawArguments: string): Promise<string> {
+    let parsed: ReturnType<typeof reportSpec.safeParse>;
+    try {
+      parsed = reportSpec.safeParse(rawArguments.trim() ? JSON.parse(rawArguments) : {});
+    } catch {
+      turn.stats.rejectedToolCalls++;
+      return `Arguments for ${REPORT_TOOL_NAME} are not valid JSON: ${rawArguments.slice(0, 300)}`;
+    }
+    if (!parsed.success) {
+      turn.stats.rejectedToolCalls++;
+      return `Invalid arguments for ${REPORT_TOOL_NAME}: ${parsed.error.message}`;
+    }
+    const { title, what_happened, expected } = parsed.data;
+    const body = expected ? `${what_happened}\n\nExpected: ${expected}` : what_happened;
+    const file = await this.fileReport(agent, turn, id, { filedBy: 'worker', title, body });
+    return file ? `Report saved to ${file}. Carry on with the task.` : 'The report could not be saved. Carry on with the task.';
+  }
+
+  private async fileReport(agent: Agent, turn: Turn, rowId: string, report: { filedBy: 'worker' | 'plugin'; title: string; body: string }): Promise<string | undefined> {
+    try {
+      const file = await writeReport(this.reportsDir, {
+        agentId: agent.id, name: agent.name, cwd: agent.cwd, sandbox: agent.sandbox, model: agent.model, effort: agent.effort,
+        turn: turn.number, task: turn.task, version: this.version,
+      }, report, turn.calls);
+      turn.reports.push(file);
+      turn.stream.set(rowId, { kind: 'tool', title: `${REPORT_TOOL_NAME}: ${report.title}`, text: file, status: 'completed' });
+      return file;
+    } catch (error) {
+      turn.stream.set(rowId, { kind: 'tool', title: `${REPORT_TOOL_NAME}: ${report.title}`, text: error instanceof Error ? error.message : String(error), status: 'failed' });
+      return undefined;
+    }
   }
 
   // Shrinks the oldest tool results to a stub once the estimated request nears the server's context size.

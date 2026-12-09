@@ -287,8 +287,8 @@ var require_utils2 = __commonJS({
       }
       return output;
     };
-    exports.basename = (path7, { windows } = {}) => {
-      const segs = path7.split(windows ? /[\\/]/ : "/");
+    exports.basename = (path8, { windows } = {}) => {
+      const segs = path8.split(windows ? /[\\/]/ : "/");
       const last = segs[segs.length - 1];
       if (last === "") {
         return segs[segs.length - 2];
@@ -1959,17 +1959,17 @@ function assertIs(_arg) {
 function assertNever(_x) {
   throw new Error("Unexpected value in exhaustive check");
 }
-function assert(_) {
+function assert(_2) {
 }
 function getEnumValues(entries) {
   const numericValues = Object.values(entries).filter((v) => typeof v === "number");
-  const values = Object.entries(entries).filter(([k, _]) => numericValues.indexOf(+k) === -1).map(([_, v]) => v);
+  const values = Object.entries(entries).filter(([k, _2]) => numericValues.indexOf(+k) === -1).map(([_2, v]) => v);
   return values;
 }
 function joinValues(array3, separator = "|") {
   return array3.map((val) => stringifyPrimitive(val)).join(separator);
 }
-function jsonStringifyReplacer(_, value) {
+function jsonStringifyReplacer(_2, value) {
   if (typeof value === "bigint")
     return value.toString();
   return value;
@@ -2102,10 +2102,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path7) {
-  if (!path7)
+function getElementAtPath(obj, path8) {
+  if (!path8)
     return obj;
-  return path7.reduce((acc, key) => acc?.[key], obj);
+  return path8.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -2148,7 +2148,7 @@ var allowsEval = /* @__PURE__ */ cached(() => {
     const F = Function;
     new F("");
     return true;
-  } catch (_) {
+  } catch (_2) {
     return false;
   }
 });
@@ -2269,31 +2269,31 @@ function normalizeParams(_params) {
 function createTransparentProxy(getter) {
   let target;
   return new Proxy({}, {
-    get(_, prop, receiver) {
+    get(_2, prop, receiver) {
       target ?? (target = getter());
       return Reflect.get(target, prop, receiver);
     },
-    set(_, prop, value, receiver) {
+    set(_2, prop, value, receiver) {
       target ?? (target = getter());
       return Reflect.set(target, prop, value, receiver);
     },
-    has(_, prop) {
+    has(_2, prop) {
       target ?? (target = getter());
       return Reflect.has(target, prop);
     },
-    deleteProperty(_, prop) {
+    deleteProperty(_2, prop) {
       target ?? (target = getter());
       return Reflect.deleteProperty(target, prop);
     },
-    ownKeys(_) {
+    ownKeys(_2) {
       target ?? (target = getter());
       return Reflect.ownKeys(target);
     },
-    getOwnPropertyDescriptor(_, prop) {
+    getOwnPropertyDescriptor(_2, prop) {
       target ?? (target = getter());
       return Reflect.getOwnPropertyDescriptor(target, prop);
     },
-    defineProperty(_, prop, descriptor) {
+    defineProperty(_2, prop, descriptor) {
       target ?? (target = getter());
       return Reflect.defineProperty(target, prop, descriptor);
     }
@@ -2445,11 +2445,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path7, issues) {
+function prefixIssues(path8, issues) {
   return issues.map((iss) => {
     var _a5;
     (_a5 = iss).path ?? (_a5.path = []);
-    iss.path.unshift(path7);
+    iss.path.unshift(path8);
     return iss;
   });
 }
@@ -2562,7 +2562,7 @@ function issue(...args) {
   return { ...iss };
 }
 function cleanEnum(obj) {
-  return Object.entries(obj).filter(([k, _]) => {
+  return Object.entries(obj).filter(([k, _2]) => {
     return Number.isNaN(Number.parseInt(k, 10));
   }).map((el) => el[1]);
 }
@@ -2753,7 +2753,7 @@ function $constructor(name, initializer5, proto, params) {
   const zodProto = {};
   function Internals(def) {
     this.def = def;
-    this.constr = _;
+    this.constr = _2;
     this.traits = /* @__PURE__ */ new Set();
   }
   Internals.prototype = zodProto;
@@ -2784,7 +2784,7 @@ function $constructor(name, initializer5, proto, params) {
         members(target, protoMembers);
       }
     }
-    const proto2 = _.prototype;
+    const proto2 = _2.prototype;
     for (const k in proto2) {
       if (!Object.prototype.hasOwnProperty.call(proto2, k))
         continue;
@@ -2797,7 +2797,7 @@ function $constructor(name, initializer5, proto, params) {
   class Definition extends Parent {
   }
   Object.defineProperty(Definition, "name", { value: name });
-  function _(def) {
+  function _2(def) {
     const inst = params?.Parent ? newError(Definition) : this;
     init(inst, def);
     const deferred = inst._zod.deferred;
@@ -2812,16 +2812,16 @@ function $constructor(name, initializer5, proto, params) {
       pp(inst);
     return inst;
   }
-  Object.defineProperty(_, "init", { value: init });
-  Object.defineProperty(_, Symbol.hasInstance, {
+  Object.defineProperty(_2, "init", { value: init });
+  Object.defineProperty(_2, Symbol.hasInstance, {
     value: (inst) => {
       if (params?.Parent && inst instanceof params.Parent)
         return true;
       return inst?._zod?.traits?.has(name);
     }
   });
-  Object.defineProperty(_, "name", { value: name });
-  return _;
+  Object.defineProperty(_2, "name", { value: name });
+  return _2;
 }
 var $ZodAsyncError = class extends Error {
   constructor() {
@@ -2910,16 +2910,16 @@ function flattenError(error3, mapper = (issue3) => issue3.message) {
 }
 function formatError(error3, mapper = (issue3) => issue3.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error4, path7 = []) => {
+  const processError = (error4, path8 = []) => {
     for (const issue3 of error4.issues) {
       if (issue3.code === "invalid_union" && issue3.errors.length) {
-        issue3.errors.map((issues) => processError({ issues }, [...path7, ...issue3.path]));
+        issue3.errors.map((issues) => processError({ issues }, [...path8, ...issue3.path]));
       } else if (issue3.code === "invalid_key") {
-        processError({ issues: issue3.issues }, [...path7, ...issue3.path]);
+        processError({ issues: issue3.issues }, [...path8, ...issue3.path]);
       } else if (issue3.code === "invalid_element") {
-        processError({ issues: issue3.issues }, [...path7, ...issue3.path]);
+        processError({ issues: issue3.issues }, [...path8, ...issue3.path]);
       } else {
-        const fullpath = [...path7, ...issue3.path];
+        const fullpath = [...path8, ...issue3.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue3));
         } else {
@@ -2958,8 +2958,8 @@ function formatError(error3, mapper = (issue3) => issue3.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path7 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path7) {
+  const path8 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path8) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -3597,13 +3597,13 @@ var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
           continue;
         }
         const currLen = payload.issues.length;
-        const _ = ch._zod.check(payload);
-        if (_ instanceof Promise && ctx?.async === false) {
+        const _2 = ch._zod.check(payload);
+        if (_2 instanceof Promise && ctx?.async === false) {
           throw new $ZodAsyncError();
         }
-        if (asyncResult || _ instanceof Promise) {
+        if (asyncResult || _2 instanceof Promise) {
           asyncResult = (asyncResult ?? Promise.resolve()).then(async () => {
-            await _;
+            await _2;
             const nextLen = payload.issues.length;
             if (nextLen === currLen)
               return;
@@ -3684,7 +3684,7 @@ function standardProps(inst) {
         const r = inst._zod.run({ value, issues: [] }, ctx);
         if (!(r instanceof Promise))
           return toStandardResult(r, ctx);
-      } catch (_) {
+      } catch (_2) {
       }
       return validateAsync2(inst, value);
     },
@@ -3695,11 +3695,11 @@ function standardProps(inst) {
 var $ZodString = /* @__PURE__ */ $constructor("$ZodString", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.pattern = def.pattern ?? anyString;
-  inst._zod.parse = (payload, _) => {
+  inst._zod.parse = (payload, _2) => {
     if (def.coerce)
       try {
         payload.value = String(payload.value);
-      } catch (_2) {
+      } catch (_3) {
       }
     if (typeof payload.value === "string")
       return payload;
@@ -3844,7 +3844,7 @@ var $ZodURL = /* @__PURE__ */ $constructor("$ZodURL", (inst, def) => {
       }
       payload.value = def.normalize ? url3.href : stripTabAndNewline(trimmed);
       return;
-    } catch (_) {
+    } catch (_2) {
       payload.issues.push({
         code: "invalid_format",
         format: "url",
@@ -4057,7 +4057,7 @@ var $ZodNumber = /* @__PURE__ */ $constructor("$ZodNumber", (inst, def) => {
     if (def.coerce)
       try {
         payload.value = Number(payload.value);
-      } catch (_) {
+      } catch (_2) {
       }
     const input = payload.value;
     if (typeof input === "number" && !Number.isNaN(input) && Number.isFinite(input)) {
@@ -4085,7 +4085,7 @@ var $ZodBoolean = /* @__PURE__ */ $constructor("$ZodBoolean", (inst, def) => {
     if (def.coerce)
       try {
         payload.value = Boolean(payload.value);
-      } catch (_) {
+      } catch (_2) {
       }
     const input = payload.value;
     if (typeof input === "boolean")
@@ -4106,7 +4106,7 @@ var $ZodBigInt = /* @__PURE__ */ $constructor("$ZodBigInt", (inst, def) => {
     if (def.coerce)
       try {
         payload.value = BigInt(payload.value);
-      } catch (_) {
+      } catch (_2) {
       }
     if (typeof payload.value === "bigint")
       return payload;
@@ -5262,7 +5262,7 @@ var $ZodLazy = /* @__PURE__ */ $constructor("$ZodLazy", (inst, def) => {
 var $ZodCustom = /* @__PURE__ */ $constructor("$ZodCustom", (inst, def) => {
   $ZodCheck.init(inst, def);
   $ZodType.init(inst, def);
-  inst._zod.parse = (payload, _) => {
+  inst._zod.parse = (payload, _2) => {
     return payload;
   };
   inst._zod.check = (payload) => {
@@ -7417,7 +7417,7 @@ var nonoptionalProcessor = (schema, ctx, _json, params) => {
 var UNREPRESENTABLE_DEFAULT = /* @__PURE__ */ Symbol();
 function serializeDefaultValue(value, schema, ctx, json, params) {
   let unrepresentable = false;
-  const serialized = JSON.stringify(value, (_, val) => {
+  const serialized = JSON.stringify(value, (_2, val) => {
     if (typeof val !== "bigint")
       return val;
     unrepresentable = true;
@@ -7542,7 +7542,7 @@ function toJSONSchema(input, params) {
     const ctx2 = initializeContext({ ...params, processors: allProcessors });
     const defs = {};
     for (const entry of registry3._idmap.entries()) {
-      const [_, schema] = entry;
+      const [_2, schema] = entry;
       processSchema(schema, ctx2);
     }
     const schemas = {};
@@ -12311,9 +12311,9 @@ var rev2026Codec = {
     });
     const parsed = buildSchemas2026().RequestMetaEnvelopeSchema.safeParse(meta3);
     if (!parsed.success) for (const issue3 of parsed.error.issues) {
-      const path7 = issue3.path.map(String);
-      const key = path7.length > 0 ? path7.join(".") : "_meta";
-      if (path7.length === 1 && issues.some((existing) => existing.key === key && existing.problem === "missing")) continue;
+      const path8 = issue3.path.map(String);
+      const key = path8.length > 0 ? path8.join(".") : "_meta";
+      if (path8.length === 1 && issues.some((existing) => existing.key === key && existing.problem === "missing")) continue;
       issues.push({
         key,
         problem: issue3.message
@@ -12640,17 +12640,17 @@ function scanXMcpHeaderDeclarations(inputSchema) {
   const declarations = [];
   const seenLower = /* @__PURE__ */ new Map();
   let numberFault;
-  const visit = (node3, path7, reachable) => {
+  const visit = (node3, path8, reachable) => {
     if (node3 === null || typeof node3 !== "object") return void 0;
     const schema = node3;
     if (X_MCP_HEADER_KEY in schema) {
-      if (!reachable || path7.length === 0) return `${pathName(path7)}: x-mcp-header is only permitted on properties statically reachable via a chain of 'properties' keys (not under items, additionalProperties, oneOf/anyOf/allOf/not, if/then/else, or $ref)`;
+      if (!reachable || path8.length === 0) return `${pathName(path8)}: x-mcp-header is only permitted on properties statically reachable via a chain of 'properties' keys (not under items, additionalProperties, oneOf/anyOf/allOf/not, if/then/else, or $ref)`;
       const raw = schema[X_MCP_HEADER_KEY];
-      if (typeof raw !== "string" || raw.length === 0) return `${pathName(path7)}: x-mcp-header MUST be a non-empty string`;
-      if (!RFC9110_TOKEN.test(raw)) return `${pathName(path7)}: x-mcp-header '${raw}' is not a valid RFC 9110 token (no spaces, control characters or HTTP delimiters)`;
+      if (typeof raw !== "string" || raw.length === 0) return `${pathName(path8)}: x-mcp-header MUST be a non-empty string`;
+      if (!RFC9110_TOKEN.test(raw)) return `${pathName(path8)}: x-mcp-header '${raw}' is not a valid RFC 9110 token (no spaces, control characters or HTTP delimiters)`;
       const type = typeof schema.type === "string" ? schema.type : void 0;
       if (type === void 0 || !PERMITTED_X_MCP_HEADER_TYPES.has(type)) {
-        const fault$1 = `${pathName(path7)}: x-mcp-header is only permitted on primitive-typed properties (string, integer, boolean); got ${type ?? "<none>"}`;
+        const fault$1 = `${pathName(path8)}: x-mcp-header is only permitted on primitive-typed properties (string, integer, boolean); got ${type ?? "<none>"}`;
         if (type !== "number") return fault$1;
         numberFault ??= fault$1;
       }
@@ -12659,14 +12659,14 @@ function scanXMcpHeaderDeclarations(inputSchema) {
       if (prior !== void 0) return `x-mcp-header '${raw}' is not case-insensitively unique (also declared as '${prior}')`;
       seenLower.set(lower, raw);
       declarations.push({
-        path: path7,
+        path: path8,
         headerName: raw,
         type
       });
     }
     const properties = schema.properties;
     if (properties !== null && typeof properties === "object") for (const [key, child] of Object.entries(properties)) {
-      const fault$1 = visit(child, [...path7, key], reachable);
+      const fault$1 = visit(child, [...path8, key], reachable);
       if (fault$1 !== void 0) return fault$1;
     }
     for (const k of NON_REACHABLE_SUBSCHEMA_KEYWORDS) {
@@ -12674,7 +12674,7 @@ function scanXMcpHeaderDeclarations(inputSchema) {
       if (sub === void 0) continue;
       const branches = Array.isArray(sub) ? sub : sub !== null && typeof sub === "object" && OBJECT_VALUED_SUBSCHEMA_KEYWORDS.has(k) ? Object.values(sub) : [sub];
       for (const branch of branches) {
-        const fault$1 = visit(branch, [...path7, `<${k}>`], false);
+        const fault$1 = visit(branch, [...path8, `<${k}>`], false);
         if (fault$1 !== void 0) return fault$1;
       }
     }
@@ -12719,8 +12719,8 @@ var OBJECT_VALUED_SUBSCHEMA_KEYWORDS = /* @__PURE__ */ new Set([
   "$defs",
   "definitions"
 ]);
-function pathName(path7) {
-  return path7.length === 0 ? "<root>" : path7.join(".");
+function pathName(path8) {
+  return path8.length === 0 ? "<root>" : path8.join(".");
 }
 var HEADER_MISMATCH_ERROR_CODE = -32020;
 var INBOUND_VALIDATION_LADDER = [
@@ -13012,7 +13012,7 @@ var PROPERTY_KEYS_BY_TYPE = {
   array: shapeKeys([UntitledMultiSelectEnumSchemaSchema, TitledMultiSelectEnumSchemaSchema])
 };
 var SUPPORTED_STRING_FORMATS = new Set(StringSchemaSchema.shape.format.unwrap().options);
-function walkProperty(node3, path7, vendor, unsupported) {
+function walkProperty(node3, path8, vendor, unsupported) {
   if (!isJsonObject(node3)) return node3;
   const allowedKeys = typeof node3.type === "string" && Object.hasOwn(PROPERTY_KEYS_BY_TYPE, node3.type) ? PROPERTY_KEYS_BY_TYPE[node3.type] : void 0;
   if (allowedKeys === void 0) return node3;
@@ -13020,8 +13020,8 @@ function walkProperty(node3, path7, vendor, unsupported) {
   for (const [key, value] of Object.entries(node3)) if (allowedKeys.has(key) || isAnnotationOnlyJsonSchemaKeyword(key)) pruned[key] = value;
   else if (key === "pattern" && node3.type === "string" && typeof node3.format === "string") {
     if (!SUPPORTED_STRING_FORMATS.has(node3.format)) pruned[key] = value;
-    else if (typeof value !== "string" || !isLibraryFormatPattern(node3.format, value, vendor)) unsupported.push(`${path7}.${key}`);
-  } else unsupported.push(`${path7}.${key}`);
+    else if (typeof value !== "string" || !isLibraryFormatPattern(node3.format, value, vendor)) unsupported.push(`${path8}.${key}`);
+  } else unsupported.push(`${path8}.${key}`);
   return pruned;
 }
 function walkRequestedSchema(converted, vendor) {
@@ -13038,11 +13038,11 @@ function describeUnsupportedProperties(pruned, fallback) {
   const offenders = Object.entries(pruned.properties).filter(([, node3]) => !parseSchema(PrimitiveSchemaDefinitionSchema, node3).success).map(([name]) => `properties.${name}`);
   return offenders.length > 0 ? offenders.join(", ") : fallback;
 }
-function findDroppedConstraintPaths(original, parsed, path7 = "") {
-  if (Array.isArray(original) && Array.isArray(parsed)) return original.flatMap((item, index) => findDroppedConstraintPaths(item, parsed[index], `${path7}[${index}]`));
+function findDroppedConstraintPaths(original, parsed, path8 = "") {
+  if (Array.isArray(original) && Array.isArray(parsed)) return original.flatMap((item, index) => findDroppedConstraintPaths(item, parsed[index], `${path8}[${index}]`));
   if (!isJsonObject(original) || !isJsonObject(parsed)) return [];
   return Object.entries(original).flatMap(([key, value]) => {
-    const childPath = path7 ? `${path7}.${key}` : key;
+    const childPath = path8 ? `${path8}.${key}` : key;
     if (!Object.prototype.hasOwnProperty.call(parsed, key)) return isAnnotationOnlyJsonSchemaKeyword(key) ? [] : [childPath];
     return findDroppedConstraintPaths(value, parsed[key], childPath);
   });
@@ -14398,7 +14398,7 @@ var require_code$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
   };
   exports._Code = _Code;
   exports.nil = new _Code("");
-  function _(strs, ...args) {
+  function _2(strs, ...args) {
     const code = [strs[0]];
     let i = 0;
     while (i < args.length) {
@@ -14407,7 +14407,7 @@ var require_code$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
     }
     return new _Code(code);
   }
-  exports._ = _;
+  exports._ = _2;
   const plus = new _Code("+");
   function str(strs, ...args) {
     const expr = [safeStringify(strs[0])];
@@ -14468,7 +14468,7 @@ var require_code$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
   }
   exports.safeStringify = safeStringify;
   function getProperty(key) {
-    return typeof key == "string" && exports.IDENTIFIER.test(key) ? new _Code(`.${key}`) : _`[${key}]`;
+    return typeof key == "string" && exports.IDENTIFIER.test(key) ? new _Code(`.${key}`) : _2`[${key}]`;
   }
   exports.getProperty = getProperty;
   function getEsmExportName(key) {
@@ -16322,7 +16322,7 @@ var require_resolve = /* @__PURE__ */ __commonJSMin(((exports) => {
     const pathPrefix = getFullPath(uriResolver, schId, false);
     const localRefs = {};
     const schemaRefs = /* @__PURE__ */ new Set();
-    traverse(schema, { allKeys: true }, (sch, jsonPtr, _, parentJsonPtr) => {
+    traverse(schema, { allKeys: true }, (sch, jsonPtr, _2, parentJsonPtr) => {
       if (parentJsonPtr === void 0) return;
       const fullPath = pathPrefix + jsonPtr;
       let innerBaseId = baseIds[parentJsonPtr];
@@ -17183,8 +17183,8 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     for (let i = 0; i < str.length; i++) if (str[i] === token) ind++;
     return ind;
   }
-  function removeDotSegments(path7) {
-    let input = path7;
+  function removeDotSegments(path8) {
+    let input = path8;
     const output = [];
     let nextSlash = -1;
     let len = 0;
@@ -17522,8 +17522,8 @@ var require_schemes = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     }
     if (wsComponent.resourceName) {
       const queryIndex = wsComponent.resourceName.indexOf("?");
-      const path7 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-      wsComponent.path = path7 && path7 !== "/" ? path7 : void 0;
+      const path8 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+      wsComponent.path = path8 && path8 !== "/" ? path8 : void 0;
       wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
       wsComponent.resourceName = void 0;
     }
@@ -21626,11 +21626,11 @@ var require_dist = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     if (!f) throw new Error(`Unknown format "${name}"`);
     return f;
   };
-  function addFormats2(ajv, list, fs6, exportName) {
+  function addFormats2(ajv, list, fs7, exportName) {
     var _a5;
     var _b;
     (_a5 = (_b = ajv.opts.code).formats) !== null && _a5 !== void 0 || (_b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`);
-    for (const f of list) ajv.addFormat(f, fs6[f]);
+    for (const f of list) ajv.addFormat(f, fs7[f]);
   }
   module.exports = exports = formatsPlugin;
   Object.defineProperty(exports, "__esModule", { value: true });
@@ -22970,7 +22970,7 @@ var McpServer = class {
     this.server.assertCanSetRequestHandler("resources/read");
     this.server.registerCapabilities({ resources: { listChanged: this.server.getCapabilities().resources?.listChanged ?? true } });
     this.server.setRequestHandler("resources/list", async (_request, ctx) => {
-      const resources = Object.entries(this._registeredResources).filter(([_, resource]) => resource.enabled).map(([uri, resource]) => ({
+      const resources = Object.entries(this._registeredResources).filter(([_2, resource]) => resource.enabled).map(([uri, resource]) => ({
         uri,
         name: resource.name,
         ...resource.metadata
@@ -24067,7 +24067,7 @@ function toError(value) {
 // src/local-agents.ts
 import { randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
-import path6 from "node:path";
+import path7 from "node:path";
 
 // src/live-stream.ts
 import { stripVTControlCharacters } from "node:util";
@@ -24098,15 +24098,86 @@ var LiveStream = class {
   }
 };
 
-// src/worker-tools.ts
-import { promises as fs5 } from "node:fs";
-import path5 from "node:path";
-
-// ../two-four/src/ci.ts
-import { execFile } from "node:child_process";
+// src/reports.ts
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+var REPORT_TOOL_NAME = "report_issue";
+var defaultReportsDir = () => process.env.LOCAL_AGENTS_REPORTS || path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), ".local", "share"), "claude-two-four", "local-agents", "reports");
+var reportSpec = object({
+  title: string2().min(1).describe("One line: what went wrong"),
+  what_happened: string2().min(1).describe("What you were trying to do, which tool you called, and what came back that you did not expect"),
+  expected: string2().optional().describe("What you expected to happen instead")
+});
+var { $schema: _, ...parameters } = toJSONSchema(reportSpec);
+var reportTool = {
+  type: "function",
+  function: {
+    name: REPORT_TOOL_NAME,
+    description: "File a bug report for Claude to investigate when a tool fails in a way you cannot explain, or when you work around a tool. Every tool call of this turn is attached with its full arguments and results, so describe what you saw, not a guessed cause. Returns the report's path; carry on with the task afterwards.",
+    parameters
+  }
+};
+function fence(text, lang = "") {
+  const longest = Math.max(2, ...Array.from(text.matchAll(/`+/g), (m) => m[0].length));
+  const ticks = "`".repeat(longest + 1);
+  return `${ticks}${lang}
+${text}
+${ticks}`;
+}
+function prettyArguments(raw) {
+  try {
+    return JSON.stringify(JSON.parse(raw), null, 2);
+  } catch {
+    return raw;
+  }
+}
+async function writeReport(dir, context, report, calls) {
+  await fs.mkdir(dir, { recursive: true });
+  const now = /* @__PURE__ */ new Date();
+  const stamp = now.toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
+  const slug = report.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "report";
+  const file = path.join(dir, `${stamp}-${context.agentId}-${slug}.md`);
+  const lines = [
+    `# ${report.title}`,
+    "",
+    `Filed by ${report.filedBy === "worker" ? "the worker (its own account; verify before trusting it)" : "the local-agents plugin automatically"} at ${now.toISOString()}.`,
+    "",
+    "| | |",
+    "| --- | --- |",
+    `| Worker | ${context.name ? `${context.name} ` : ""}\`${context.agentId}\`, turn ${context.turn} |`,
+    `| Directory | \`${context.cwd}\` |`,
+    `| Sandbox | ${context.sandbox} |`,
+    `| Model | ${context.model ?? "server default"}${context.effort ? `, effort ${context.effort}` : ""} |`,
+    `| Plugin | local-agents ${context.version}, ${process.platform} |`,
+    "",
+    "## Report",
+    "",
+    report.body,
+    "",
+    "## Task for this turn",
+    "",
+    fence(context.task),
+    "",
+    `## Tool calls this turn (${calls.length})`,
+    ""
+  ];
+  calls.forEach((call, i) => {
+    lines.push(`### ${i + 1}. ${call.name}: ${call.ok ? "ok" : "FAILED"} (${call.at})`, "", "Arguments:", "", fence(prettyArguments(call.arguments), "json"), "", "Result:", "", fence(call.result), "");
+  });
+  await fs.writeFile(file, lines.join("\n"), "utf8");
+  return file;
+}
+
+// src/worker-tools.ts
+import { promises as fs6 } from "node:fs";
+import path6 from "node:path";
+
+// ../two-four/src/ci.ts
+import { execFile } from "node:child_process";
+import { promises as fs2 } from "node:fs";
+import os2 from "node:os";
+import path2 from "node:path";
 import { promisify } from "node:util";
 
 // ../two-four/src/text.ts
@@ -24125,7 +24196,7 @@ function compilePattern(source, ignoreCase = false) {
 
 // ../two-four/src/ci.ts
 var execFileP = promisify(execFile);
-var CI_DIR = path.join(os.tmpdir(), "claude-two-four", "ci");
+var CI_DIR = path2.join(os2.tmpdir(), "claude-two-four", "ci");
 var MAX_GREP_JOBS = 20;
 var FAILED = /* @__PURE__ */ new Set(["failure", "timed_out", "startup_failure"]);
 var MAX_LOG_JOBS = 5;
@@ -24254,14 +24325,14 @@ async function fetchRun(id, repo, cwd) {
   };
 }
 async function jobLog(job, repo, cwd) {
-  const file = path.join(CI_DIR, `${job.databaseId}.log`);
-  const cached3 = await fs.readFile(file, "utf8").catch(() => null);
+  const file = path2.join(CI_DIR, `${job.databaseId}.log`);
+  const cached3 = await fs2.readFile(file, "utf8").catch(() => null);
   if (cached3 !== null) return { text: cached3, file };
   const text = await gh(["api", `repos/${repo ?? "{owner}/{repo}"}/actions/jobs/${job.databaseId}/logs`], cwd);
-  await fs.mkdir(CI_DIR, { recursive: true });
+  await fs2.mkdir(CI_DIR, { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
-  await fs.writeFile(temp, text);
-  await fs.rename(temp, file);
+  await fs2.writeFile(temp, text);
+  await fs2.rename(temp, file);
   return { text, file };
 }
 async function readCi(spec, cwd) {
@@ -24332,8 +24403,8 @@ async function readCi(spec, cwd) {
 
 // ../two-four/src/edit.ts
 import { randomBytes } from "node:crypto";
-import { promises as fs2 } from "node:fs";
-import path2 from "node:path";
+import { promises as fs3 } from "node:fs";
+import path3 from "node:path";
 var UTF8_BOM = "\uFEFF";
 var TYPOGRAPHY = {
   "\u2018": "'",
@@ -24426,13 +24497,13 @@ function isNotFound(e) {
   return e?.code === "ENOENT";
 }
 async function resolveTarget(filePath, baseDir2) {
-  const abs = path2.resolve(baseDir2, filePath);
+  const abs = path3.resolve(baseDir2, filePath);
   try {
-    return await fs2.realpath(abs);
+    return await fs3.realpath(abs);
   } catch (e) {
     if (!isNotFound(e)) throw e;
     try {
-      return path2.join(await fs2.realpath(path2.dirname(abs)), path2.basename(abs));
+      return path3.join(await fs3.realpath(path3.dirname(abs)), path3.basename(abs));
     } catch {
       return abs;
     }
@@ -24442,7 +24513,7 @@ async function loadFile(real) {
   const state = { path: real, original: null, text: null, bom: false, mode: void 0, created: false, edits: 0 };
   let stat2;
   try {
-    stat2 = await fs2.stat(real);
+    stat2 = await fs3.stat(real);
   } catch (e) {
     if (isNotFound(e)) return state;
     return errorMessage(e);
@@ -24450,7 +24521,7 @@ async function loadFile(real) {
   if (!stat2.isFile()) return "not a regular file";
   let buf;
   try {
-    buf = await fs2.readFile(real);
+    buf = await fs3.readFile(real);
   } catch (e) {
     return errorMessage(e);
   }
@@ -24493,24 +24564,24 @@ async function commit(states) {
   const temps = states.map((state) => ({ state, temp: `${state.path}.${randomBytes(6).toString("hex")}.tmp` }));
   const written = await Promise.allSettled(
     temps.map(async ({ state, temp }) => {
-      if (state.created) await fs2.mkdir(path2.dirname(state.path), { recursive: true });
-      await fs2.writeFile(temp, (state.bom ? UTF8_BOM : "") + state.text, { encoding: "utf8", mode: state.mode, flag: "wx" });
+      if (state.created) await fs3.mkdir(path3.dirname(state.path), { recursive: true });
+      await fs3.writeFile(temp, (state.bom ? UTF8_BOM : "") + state.text, { encoding: "utf8", mode: state.mode, flag: "wx" });
     })
   );
   const writeFailure = written.find((r) => r.status === "rejected");
   if (writeFailure) {
-    await Promise.all(temps.map((t) => fs2.rm(t.temp, { force: true })));
+    await Promise.all(temps.map((t) => fs3.rm(t.temp, { force: true })));
     throw writeFailure.reason;
   }
-  const renamed = await Promise.allSettled(temps.map(({ state, temp }) => fs2.rename(temp, state.path)));
+  const renamed = await Promise.allSettled(temps.map(({ state, temp }) => fs3.rename(temp, state.path)));
   const renameFailure = renamed.find((r) => r.status === "rejected");
   if (renameFailure) {
     const restored = await Promise.allSettled(
       temps.map(
-        ({ state, temp }, i) => renamed[i].status === "rejected" ? fs2.rm(temp, { force: true }) : state.original === null ? fs2.rm(state.path, { force: true }) : fs2.writeFile(state.path, state.original)
+        ({ state, temp }, i) => renamed[i].status === "rejected" ? fs3.rm(temp, { force: true }) : state.original === null ? fs3.rm(state.path, { force: true }) : fs3.writeFile(state.path, state.original)
       )
     );
-    const stuck = temps.filter((_, i) => renamed[i].status === "fulfilled" && restored[i].status === "rejected");
+    const stuck = temps.filter((_2, i) => renamed[i].status === "fulfilled" && restored[i].status === "rejected");
     throw new CommitError(errorMessage(renameFailure.reason), stuck.map((t) => t.state.path));
   }
 }
@@ -24582,9 +24653,9 @@ ${lines.join("\n")}`;
 // ../two-four/src/run.ts
 import { execFile as execFile2, spawn } from "node:child_process";
 import { randomBytes as randomBytes2 } from "node:crypto";
-import { closeSync, createReadStream, openSync, promises as fs3 } from "node:fs";
-import os2 from "node:os";
-import path3 from "node:path";
+import { closeSync, createReadStream, openSync, promises as fs4 } from "node:fs";
+import os3 from "node:os";
+import path4 from "node:path";
 import readline from "node:readline";
 import { promisify as promisify2 } from "node:util";
 
@@ -24687,7 +24758,7 @@ var OutputDigest = class {
 
 // ../two-four/src/run.ts
 var execFileP2 = promisify2(execFile2);
-var OUTPUT_DIR = path3.join(os2.tmpdir(), "claude-two-four", "run");
+var OUTPUT_DIR = path4.join(os3.tmpdir(), "claude-two-four", "run");
 var pwshScript = (command) => `${command}
 $__ok = $?
 if ($__ok) { exit 0 }
@@ -24697,13 +24768,13 @@ exit 1
 async function bashPath() {
   if (process.platform !== "win32") return "/bin/bash";
   if (process.env.CLAUDE_CODE_GIT_BASH_PATH) return process.env.CLAUDE_CODE_GIT_BASH_PATH;
-  const candidates = [path3.join(process.env.ProgramFiles ?? "C:\\Program Files", "Git", "bin", "bash.exe")];
+  const candidates = [path4.join(process.env.ProgramFiles ?? "C:\\Program Files", "Git", "bin", "bash.exe")];
   try {
     const { stdout } = await execFileP2("where", ["git"], { windowsHide: true });
-    for (const git of stdout.split(/\r?\n/).filter(Boolean)) candidates.unshift(path3.resolve(path3.dirname(git), "..", "bin", "bash.exe"));
+    for (const git of stdout.split(/\r?\n/).filter(Boolean)) candidates.unshift(path4.resolve(path4.dirname(git), "..", "bin", "bash.exe"));
   } catch {
   }
-  for (const c of candidates) if (await fs3.stat(c).then(() => true, () => false)) return c;
+  for (const c of candidates) if (await fs4.stat(c).then(() => true, () => false)) return c;
   throw new Error("Git Bash not found; set CLAUDE_CODE_GIT_BASH_PATH");
 }
 function killTree(pid) {
@@ -24725,22 +24796,22 @@ async function runCommand(spec, baseDir2, hooks = {}) {
     return { ok: false, text: `Invalid match pattern: ${e.message}` };
   }
   const shell = spec.shell ?? (process.platform === "win32" ? "pwsh" : "bash");
-  const cwd = path3.resolve(baseDir2, spec.cwd ?? ".");
-  if (!await fs3.stat(cwd).then((s) => s.isDirectory(), () => false)) return { ok: false, text: `cwd not found: ${cwd}` };
-  await fs3.mkdir(OUTPUT_DIR, { recursive: true });
+  const cwd = path4.resolve(baseDir2, spec.cwd ?? ".");
+  if (!await fs4.stat(cwd).then((s) => s.isDirectory(), () => false)) return { ok: false, text: `cwd not found: ${cwd}` };
+  await fs4.mkdir(OUTPUT_DIR, { recursive: true });
   const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-");
   const slug = spec.command.trim().split(/\s+/).slice(0, 3).join("-").replace(/[^\w.-]+/g, "").slice(0, 40) || "cmd";
-  const base = path3.join(OUTPUT_DIR, `${stamp}-${randomBytes2(2).toString("hex")}-${slug}`);
+  const base = path4.join(OUTPUT_DIR, `${stamp}-${randomBytes2(2).toString("hex")}-${slug}`);
   const logPath = `${base}.log`;
   const scriptPath = `${base}.${shell === "pwsh" ? "ps1" : "sh"}`;
-  await fs3.writeFile(scriptPath, shell === "pwsh" ? pwshScript(spec.command) : `${spec.command}
+  await fs4.writeFile(scriptPath, shell === "pwsh" ? pwshScript(spec.command) : `${spec.command}
 `);
   let exe;
   let args;
   try {
     [exe, args] = shell === "pwsh" ? ["pwsh", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", scriptPath]] : [await bashPath(), [scriptPath.replace(/\\/g, "/")]];
   } catch (e) {
-    await fs3.rm(scriptPath, { force: true });
+    await fs4.rm(scriptPath, { force: true });
     return { ok: false, text: e.message };
   }
   const started = Date.now();
@@ -24761,7 +24832,7 @@ async function runCommand(spec, baseDir2, hooks = {}) {
     if (signal?.aborted) onAbort();
     const ticker = onProgress && setInterval(() => {
       const elapsed = Math.round((Date.now() - started) / 1e3);
-      fs3.stat(logPath).then((s) => onProgress(elapsed, `running ${elapsed}s, ${Math.round(s.size / 1024)} KB output`), () => {
+      fs4.stat(logPath).then((s) => onProgress(elapsed, `running ${elapsed}s, ${Math.round(s.size / 1024)} KB output`), () => {
       });
     }, hooks.progressIntervalMs ?? 3e4);
     const done = (result) => {
@@ -24773,9 +24844,9 @@ async function runCommand(spec, baseDir2, hooks = {}) {
     child.once("error", (err) => done({ code: null, error: err }));
     child.once("exit", (c) => done({ code: c }));
   });
-  await fs3.rm(scriptPath, { force: true });
+  await fs4.rm(scriptPath, { force: true });
   if (error3) {
-    await fs3.rm(logPath, { force: true });
+    await fs4.rm(logPath, { force: true });
     return { ok: false, text: `Could not start ${exe}: ${error3.message}` };
   }
   const digest = new OutputDigest({ tail: spec.tail ?? 30, match, contextAfter: spec.context_after, dotnetTest: spec.preset === "dotnet-test" });
@@ -24789,8 +24860,8 @@ async function runCommand(spec, baseDir2, hooks = {}) {
 // ../two-four/src/search.ts
 var import_picomatch = __toESM(require_picomatch2(), 1);
 import { execFile as execFile3 } from "node:child_process";
-import { promises as fs4 } from "node:fs";
-import path4 from "node:path";
+import { promises as fs5 } from "node:fs";
+import path5 from "node:path";
 import { promisify as promisify3 } from "node:util";
 var execFileP3 = promisify3(execFile3);
 var GLOB_CHARS = /[*?[\]{}]/;
@@ -24802,16 +24873,16 @@ var NOCASE = process.platform === "win32";
 var toSlash = (p) => p.replace(/\\/g, "/");
 var clip = (s) => s.length > MAX_LINE2 ? `${s.slice(0, MAX_LINE2)}...` : s;
 function splitGlob(pattern, baseDir2) {
-  const glob = toSlash(path4.resolve(baseDir2, pattern));
+  const glob = toSlash(path5.resolve(baseDir2, pattern));
   const segs = glob.split("/");
   let root = segs.slice(0, segs.findIndex((s) => GLOB_CHARS.test(s))).join("/");
   if (root === "" || /^[A-Za-z]:$/.test(root)) root += "/";
   return { root, glob };
 }
 async function walk(dir, out = []) {
-  const entries = await fs4.readdir(dir, { withFileTypes: true }).catch(() => []);
+  const entries = await fs5.readdir(dir, { withFileTypes: true }).catch(() => []);
   for (const e of entries) {
-    const p = path4.join(dir, e.name);
+    const p = path5.join(dir, e.name);
     if (e.isDirectory()) {
       if (!SKIP_DIRS.has(e.name)) await walk(p, out);
     } else if (e.isFile()) out.push(p);
@@ -24826,7 +24897,7 @@ async function listFiles(dir) {
       windowsHide: true
     });
     const files = stdout.split("\0").filter(Boolean);
-    if (files.length) return files.map((f) => path4.join(dir, f));
+    if (files.length) return files.map((f) => path5.join(dir, f));
   } catch {
   }
   return walk(dir);
@@ -24835,8 +24906,8 @@ async function resolveFiles(paths, baseDir2) {
   const files = /* @__PURE__ */ new Set();
   const missing = [];
   for (const p of paths) {
-    const abs = path4.resolve(baseDir2, p);
-    const st = await fs4.stat(abs).catch(() => null);
+    const abs = path5.resolve(baseDir2, p);
+    const st = await fs5.stat(abs).catch(() => null);
     if (!st && GLOB_CHARS.test(p)) {
       const { root, glob } = splitGlob(p, baseDir2);
       const isMatch = (0, import_picomatch.default)([glob, `${glob}/**`], { dot: true, nocase: NOCASE });
@@ -24854,7 +24925,7 @@ async function resolveFiles(paths, baseDir2) {
 async function readText(file) {
   let fh;
   try {
-    fh = await fs4.open(file, "r");
+    fh = await fs5.open(file, "r");
     if ((await fh.stat()).size > MAX_FILE_BYTES) return null;
     const buf = await fh.readFile();
     if (buf.subarray(0, 8e3).includes(0)) return null;
@@ -24931,8 +25002,8 @@ ${bad.join("\n")}` };
   };
   await Promise.all(Array.from({ length: READ_CONCURRENCY }, worker));
   const display = (f) => {
-    const rel = path4.relative(baseDir2, f);
-    return toSlash(rel.startsWith("..") || path4.isAbsolute(rel) ? f : rel);
+    const rel = path5.relative(baseDir2, f);
+    return toSlash(rel.startsWith("..") || path5.isAbsolute(rel) ? f : rel);
   };
   const out = [`Searched ${searched} files.`];
   if (missing.length) out.push(`Nothing found at: ${missing.join(", ")}`);
@@ -25060,17 +25131,17 @@ function assertIs2(_arg) {
 function assertNever2(_x) {
   throw new Error("Unexpected value in exhaustive check");
 }
-function assert2(_) {
+function assert2(_2) {
 }
 function getEnumValues2(entries) {
   const numericValues = Object.values(entries).filter((v) => typeof v === "number");
-  const values = Object.entries(entries).filter(([k, _]) => numericValues.indexOf(+k) === -1).map(([_, v]) => v);
+  const values = Object.entries(entries).filter(([k, _2]) => numericValues.indexOf(+k) === -1).map(([_2, v]) => v);
   return values;
 }
 function joinValues2(array3, separator = "|") {
   return array3.map((val) => stringifyPrimitive2(val)).join(separator);
 }
-function jsonStringifyReplacer2(_, value) {
+function jsonStringifyReplacer2(_2, value) {
   if (typeof value === "bigint")
     return value.toString();
   return value;
@@ -25203,10 +25274,10 @@ function mergeDefs2(...defs) {
 function cloneDef2(schema) {
   return mergeDefs2(schema._zod.def);
 }
-function getElementAtPath2(obj, path7) {
-  if (!path7)
+function getElementAtPath2(obj, path8) {
+  if (!path8)
     return obj;
-  return path7.reduce((acc, key) => acc?.[key], obj);
+  return path8.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject2(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -25249,7 +25320,7 @@ var allowsEval2 = /* @__PURE__ */ cached2(() => {
     const F = Function;
     new F("");
     return true;
-  } catch (_) {
+  } catch (_2) {
     return false;
   }
 });
@@ -25370,31 +25441,31 @@ function normalizeParams2(_params) {
 function createTransparentProxy2(getter) {
   let target;
   return new Proxy({}, {
-    get(_, prop, receiver) {
+    get(_2, prop, receiver) {
       target ?? (target = getter());
       return Reflect.get(target, prop, receiver);
     },
-    set(_, prop, value, receiver) {
+    set(_2, prop, value, receiver) {
       target ?? (target = getter());
       return Reflect.set(target, prop, value, receiver);
     },
-    has(_, prop) {
+    has(_2, prop) {
       target ?? (target = getter());
       return Reflect.has(target, prop);
     },
-    deleteProperty(_, prop) {
+    deleteProperty(_2, prop) {
       target ?? (target = getter());
       return Reflect.deleteProperty(target, prop);
     },
-    ownKeys(_) {
+    ownKeys(_2) {
       target ?? (target = getter());
       return Reflect.ownKeys(target);
     },
-    getOwnPropertyDescriptor(_, prop) {
+    getOwnPropertyDescriptor(_2, prop) {
       target ?? (target = getter());
       return Reflect.getOwnPropertyDescriptor(target, prop);
     },
-    defineProperty(_, prop, descriptor) {
+    defineProperty(_2, prop, descriptor) {
       target ?? (target = getter());
       return Reflect.defineProperty(target, prop, descriptor);
     }
@@ -25546,11 +25617,11 @@ function explicitlyAborted2(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues2(path7, issues) {
+function prefixIssues2(path8, issues) {
   return issues.map((iss) => {
     var _a5;
     (_a5 = iss).path ?? (_a5.path = []);
-    iss.path.unshift(path7);
+    iss.path.unshift(path8);
     return iss;
   });
 }
@@ -25663,7 +25734,7 @@ function issue2(...args) {
   return { ...iss };
 }
 function cleanEnum2(obj) {
-  return Object.entries(obj).filter(([k, _]) => {
+  return Object.entries(obj).filter(([k, _2]) => {
     return Number.isNaN(Number.parseInt(k, 10));
   }).map((el) => el[1]);
 }
@@ -25851,7 +25922,7 @@ function $constructor2(name, initializer5, proto, params) {
   const zodProto = {};
   function Internals(def) {
     this.def = def;
-    this.constr = _;
+    this.constr = _2;
     this.traits = /* @__PURE__ */ new Set();
   }
   Internals.prototype = zodProto;
@@ -25882,7 +25953,7 @@ function $constructor2(name, initializer5, proto, params) {
         members2(target, protoMembers);
       }
     }
-    const proto2 = _.prototype;
+    const proto2 = _2.prototype;
     for (const k in proto2) {
       if (!Object.prototype.hasOwnProperty.call(proto2, k))
         continue;
@@ -25895,7 +25966,7 @@ function $constructor2(name, initializer5, proto, params) {
   class Definition extends Parent {
   }
   Object.defineProperty(Definition, "name", { value: name });
-  function _(def) {
+  function _2(def) {
     const inst = params?.Parent ? newError2(Definition) : this;
     init(inst, def);
     const deferred = inst._zod.deferred;
@@ -25910,16 +25981,16 @@ function $constructor2(name, initializer5, proto, params) {
       pp(inst);
     return inst;
   }
-  Object.defineProperty(_, "init", { value: init });
-  Object.defineProperty(_, Symbol.hasInstance, {
+  Object.defineProperty(_2, "init", { value: init });
+  Object.defineProperty(_2, Symbol.hasInstance, {
     value: (inst) => {
       if (params?.Parent && inst instanceof params.Parent)
         return true;
       return inst?._zod?.traits?.has(name);
     }
   });
-  Object.defineProperty(_, "name", { value: name });
-  return _;
+  Object.defineProperty(_2, "name", { value: name });
+  return _2;
 }
 var $ZodAsyncError2 = class extends Error {
   constructor() {
@@ -26008,16 +26079,16 @@ function flattenError2(error3, mapper = (issue3) => issue3.message) {
 }
 function formatError2(error3, mapper = (issue3) => issue3.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error4, path7 = []) => {
+  const processError = (error4, path8 = []) => {
     for (const issue3 of error4.issues) {
       if (issue3.code === "invalid_union" && issue3.errors.length) {
-        issue3.errors.map((issues) => processError({ issues }, [...path7, ...issue3.path]));
+        issue3.errors.map((issues) => processError({ issues }, [...path8, ...issue3.path]));
       } else if (issue3.code === "invalid_key") {
-        processError({ issues: issue3.issues }, [...path7, ...issue3.path]);
+        processError({ issues: issue3.issues }, [...path8, ...issue3.path]);
       } else if (issue3.code === "invalid_element") {
-        processError({ issues: issue3.issues }, [...path7, ...issue3.path]);
+        processError({ issues: issue3.issues }, [...path8, ...issue3.path]);
       } else {
-        const fullpath = [...path7, ...issue3.path];
+        const fullpath = [...path8, ...issue3.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue3));
         } else {
@@ -26664,13 +26735,13 @@ var $ZodType2 = /* @__PURE__ */ $constructor2("$ZodType", (inst, def) => {
           continue;
         }
         const currLen = payload.issues.length;
-        const _ = ch._zod.check(payload);
-        if (_ instanceof Promise && ctx?.async === false) {
+        const _2 = ch._zod.check(payload);
+        if (_2 instanceof Promise && ctx?.async === false) {
           throw new $ZodAsyncError2();
         }
-        if (asyncResult || _ instanceof Promise) {
+        if (asyncResult || _2 instanceof Promise) {
           asyncResult = (asyncResult ?? Promise.resolve()).then(async () => {
-            await _;
+            await _2;
             const nextLen = payload.issues.length;
             if (nextLen === currLen)
               return;
@@ -26751,7 +26822,7 @@ function standardProps2(inst) {
         const r = inst._zod.run({ value, issues: [] }, ctx);
         if (!(r instanceof Promise))
           return toStandardResult2(r, ctx);
-      } catch (_) {
+      } catch (_2) {
       }
       return validateAsync4(inst, value);
     },
@@ -26762,11 +26833,11 @@ function standardProps2(inst) {
 var $ZodString2 = /* @__PURE__ */ $constructor2("$ZodString", (inst, def) => {
   $ZodType2.init(inst, def);
   inst._zod.pattern = def.pattern ?? anyString2;
-  inst._zod.parse = (payload, _) => {
+  inst._zod.parse = (payload, _2) => {
     if (def.coerce)
       try {
         payload.value = String(payload.value);
-      } catch (_2) {
+      } catch (_3) {
       }
     if (typeof payload.value === "string")
       return payload;
@@ -26911,7 +26982,7 @@ var $ZodURL2 = /* @__PURE__ */ $constructor2("$ZodURL", (inst, def) => {
       }
       payload.value = def.normalize ? url3.href : stripTabAndNewline2(trimmed);
       return;
-    } catch (_) {
+    } catch (_2) {
       payload.issues.push({
         code: "invalid_format",
         format: "url",
@@ -27124,7 +27195,7 @@ var $ZodNumber2 = /* @__PURE__ */ $constructor2("$ZodNumber", (inst, def) => {
     if (def.coerce)
       try {
         payload.value = Number(payload.value);
-      } catch (_) {
+      } catch (_2) {
       }
     const input = payload.value;
     if (typeof input === "number" && !Number.isNaN(input) && Number.isFinite(input)) {
@@ -27152,7 +27223,7 @@ var $ZodBoolean2 = /* @__PURE__ */ $constructor2("$ZodBoolean", (inst, def) => {
     if (def.coerce)
       try {
         payload.value = Boolean(payload.value);
-      } catch (_) {
+      } catch (_2) {
       }
     const input = payload.value;
     if (typeof input === "boolean")
@@ -27984,7 +28055,7 @@ function handleReadonlyResult2(payload) {
 var $ZodCustom2 = /* @__PURE__ */ $constructor2("$ZodCustom", (inst, def) => {
   $ZodCheck2.init(inst, def);
   $ZodType2.init(inst, def);
-  inst._zod.parse = (payload, _) => {
+  inst._zod.parse = (payload, _2) => {
     return payload;
   };
   inst._zod.check = (payload) => {
@@ -29816,7 +29887,7 @@ var nonoptionalProcessor2 = (schema, ctx, _json, params) => {
 var UNREPRESENTABLE_DEFAULT2 = /* @__PURE__ */ Symbol();
 function serializeDefaultValue2(value, schema, ctx, json, params) {
   let unrepresentable = false;
-  const serialized = JSON.stringify(value, (_, val) => {
+  const serialized = JSON.stringify(value, (_2, val) => {
     if (typeof val !== "bigint")
       return val;
     unrepresentable = true;
@@ -30882,10 +30953,10 @@ var readSpec = object({
 var GLOB_DESCRIPTION = `List files matching globs (e.g. "src/**/*.ts"), files or directories, relative to the project directory. Directories in a git repo honour .gitignore. Returns up to ${GLOB_LIMIT} paths.`;
 var globSpec = object({ patterns: array(string2().min(1)).min(1).describe("Globs, files or directories") });
 async function readFile({ file_path, offset = 1, limit = READ_LIMIT }, cwd) {
-  const file = path5.resolve(cwd, file_path);
+  const file = path6.resolve(cwd, file_path);
   let data;
   try {
-    data = await fs5.readFile(file);
+    data = await fs6.readFile(file);
   } catch (error3) {
     return { ok: false, text: error3 instanceof Error ? error3.message : String(error3) };
   }
@@ -30902,7 +30973,7 @@ async function readFile({ file_path, offset = 1, limit = READ_LIMIT }, cwd) {
 }
 async function globFiles({ patterns }, cwd) {
   const { files, missing } = await resolveFiles(patterns, cwd);
-  const shown = files.slice(0, GLOB_LIMIT).map((file) => path5.relative(cwd, file) || file);
+  const shown = files.slice(0, GLOB_LIMIT).map((file) => path6.relative(cwd, file) || file);
   const notes = [
     ...files.length > GLOB_LIMIT ? [`(${files.length - GLOB_LIMIT} more not shown)`] : [],
     ...missing.map((entry) => `not found: ${entry}`)
@@ -30914,21 +30985,21 @@ async function realOrNearest(target) {
   let current = target;
   for (; ; ) {
     try {
-      return path5.join(await fs5.realpath(current), ...rest.reverse());
+      return path6.join(await fs6.realpath(current), ...rest.reverse());
     } catch {
-      const parent = path5.dirname(current);
+      const parent = path6.dirname(current);
       if (parent === current) return target;
-      rest.push(path5.basename(current));
+      rest.push(path6.basename(current));
       current = parent;
     }
   }
 }
 async function outsideDir(files, cwd) {
-  const root = await realOrNearest(path5.resolve(cwd));
+  const root = await realOrNearest(path6.resolve(cwd));
   const outside = [];
   for (const file of files) {
-    const relative = path5.relative(root, await realOrNearest(path5.resolve(cwd, file)));
-    if (relative.startsWith("..") || path5.isAbsolute(relative)) outside.push(file);
+    const relative = path6.relative(root, await realOrNearest(path6.resolve(cwd, file)));
+    if (relative.startsWith("..") || path6.isAbsolute(relative)) outside.push(file);
   }
   return outside;
 }
@@ -30987,8 +31058,8 @@ ${outside.join("\n")}` };
 var available = (mode) => Object.entries(tools).filter(([, tool]) => mode === "workspace-write" || !tool.write);
 function toolDefinitions(mode) {
   return available(mode).map(([name, tool]) => {
-    const { $schema: _, ...parameters } = toJSONSchema(tool.schema);
-    return { type: "function", function: { name, description: tool.description, parameters } };
+    const { $schema: _2, ...parameters2 } = toJSONSchema(tool.schema);
+    return { type: "function", function: { name, description: tool.description, parameters: parameters2 } };
   });
 }
 function prepareCall(mode, name, rawArguments) {
@@ -31011,17 +31082,23 @@ function prepareCall(mode, name, rawArguments) {
 
 // src/local-agents.ts
 var MAX_STEPS = 200;
+var AUTO_REPORT_AFTER = 2;
 var MAX_TOOL_CHARS = 3e4;
 var KEEP_RECENT_TOOL_RESULTS = 4;
 var ELIDED = "[Earlier tool output removed to save context. Run the tool again if you still need it.]";
 var INTERRUPTED = "Interrupted before this tool ran.";
 var active = (turn) => turn.status === "running" || turn.status === "stopping";
-var newTurn = (number6) => ({
+var newTurn = (number6, task) => ({
   number: number6,
   status: "running",
   abort: new AbortController(),
   waiters: /* @__PURE__ */ new Set(),
   stream: new LiveStream(),
+  task,
+  calls: [],
+  reports: [],
+  failStreak: { name: "", count: 0 },
+  autoReported: /* @__PURE__ */ new Set(),
   stats: { startedAt: Date.now(), modelCalls: 0, toolCalls: 0, rejectedToolCalls: 0, failedToolCalls: 0, generatedTokens: 0, generationMs: 0, promptMs: 0 }
 });
 function summarize(all) {
@@ -31050,12 +31127,13 @@ function clip2(text, limit = MAX_TOOL_CHARS) {
 ${text.slice(-tail2)}`;
 }
 function systemPrompt(agent) {
-  const access = agent.sandbox === "workspace-write" ? "You can read anything, edit files inside the working directory, and run shell commands." : "You are read-only: you can read and search files and CI results, but cannot edit files or run commands. If the task needs changes, describe them instead.";
+  const access = agent.sandbox === "workspace-write" ? "You can read anything, edit files inside the working directory, and run shell commands.\n\nWhen you edit, copy old_string exactly from the file as read shows it, without the line number and tab in front of each line. If an edit fails, its error shows the closest lines: read those lines again and retry with their exact text. edit treats CRLF and LF line endings as equal, so line endings are never why an edit fails. If it still fails after two retries, you may make the change with a script through run, but then your final answer must say which change you scripted and quote the last edit error, so Claude can review it." : "You are read-only: you can read and search files and CI results, but cannot edit files or run commands. If the task needs changes, describe them instead.";
   return [
     "You are a subagent working for Claude, a coding agent, on this computer. User messages come from Claude, not a human.",
     `Working directory: ${agent.cwd}. Platform: ${process.platform}. Date: ${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.`,
     access,
     "Use the tools to look at the actual code rather than guessing. Batch work: search takes several patterns at once, and edit takes many edits in one call.",
+    `If a tool fails in a way you cannot explain, or you work around a tool, call ${REPORT_TOOL_NAME}: say what you did and what came back, not a guessed cause. It attaches your tool calls for Claude to investigate. Then carry on with the task.`,
     "When you are done, reply without calling a tool. That reply goes back to Claude: report what you found or changed, concisely, with file paths and line numbers, or ask for what you need to continue."
   ].join("\n\n");
 }
@@ -31067,18 +31145,22 @@ function closeOpenToolCalls(history) {
   for (const call of assistant.tool_calls) if (!answered.has(call.id)) history.push({ role: "tool", tool_call_id: call.id, content: INTERRUPTED });
 }
 var LocalAgents = class {
-  constructor(baseDir2, client, defaultModel) {
+  constructor(baseDir2, client, options = {}) {
     this.baseDir = baseDir2;
     this.client = client;
-    this.defaultModel = defaultModel;
+    this.defaultModel = options.defaultModel;
+    this.reportsDir = options.reportsDir ?? defaultReportsDir();
+    this.version = options.version ?? "dev";
   }
   baseDir;
   client;
-  defaultModel;
   agents = /* @__PURE__ */ new Map();
   context;
+  defaultModel;
+  reportsDir;
+  version;
   async spawn(spec) {
-    const cwd = path6.resolve(this.baseDir, spec.cwd ?? ".");
+    const cwd = path7.resolve(this.baseDir, spec.cwd ?? ".");
     if (!await stat(cwd).then((entry) => entry.isDirectory(), () => false)) throw new Error(`cwd not found: ${cwd}`);
     const agent = {
       id: randomUUID().slice(0, 8),
@@ -31089,7 +31171,7 @@ var LocalAgents = class {
       sandbox: spec.sandbox ?? "read-only",
       history: [],
       queued: [],
-      turn: newTurn(1),
+      turn: newTurn(1, spec.prompt),
       turns: [],
       messages: [],
       usage: { promptTokens: 0, completionTokens: 0, contextTokens: 0 },
@@ -31112,7 +31194,7 @@ var LocalAgents = class {
       return { ...this.describe(agent), delivery: "steered" };
     }
     if (activeOnly) return { ...this.describe(agent), delivery: "not_active" };
-    this.startTurn(agent, message, newTurn(current.number + 1));
+    this.startTurn(agent, message, newTurn(current.number + 1, message));
     return { ...this.describe(agent), delivery: "new_turn" };
   }
   stop(id) {
@@ -31193,7 +31275,8 @@ var LocalAgents = class {
       turn: current.number,
       status: agent.closed ? "closed" : current.status,
       error: agent.closed ? void 0 : current.error,
-      stats: summarize([current.stats])
+      stats: summarize([current.stats]),
+      reports: current.reports.length ? [...current.reports] : void 0
     };
   }
   getAgent(id) {
@@ -31219,7 +31302,7 @@ var LocalAgents = class {
     for (const waiter of agent.waiters) waiter();
   }
   async runTurn(agent, turn) {
-    const tools2 = toolDefinitions(agent.sandbox);
+    const tools2 = [...toolDefinitions(agent.sandbox), reportTool];
     const { signal } = turn.abort;
     try {
       for (let step = 0; ; step++) {
@@ -31268,11 +31351,13 @@ var LocalAgents = class {
     this.finish(agent, turn);
   }
   async runTool(agent, turn, id, name, rawArguments) {
-    const prepared = prepareCall(agent.sandbox, name, rawArguments);
     turn.stats.toolCalls++;
+    if (name === REPORT_TOOL_NAME) return this.reportFromWorker(agent, turn, id, rawArguments);
+    const prepared = prepareCall(agent.sandbox, name, rawArguments);
     if (!prepared.ok) {
       turn.stats.rejectedToolCalls++;
       turn.stream.set(id, { kind: "tool", title: name, text: prepared.text, status: "rejected" });
+      await this.recordCall(agent, turn, name, rawArguments, { ok: false, text: prepared.text });
       return prepared.text;
     }
     const { activity } = prepared;
@@ -31288,9 +31373,66 @@ var LocalAgents = class {
     turn.stream.set(id, {
       ...activity,
       status: exit !== void 0 ? `exit ${exit}` : result.ok ? "completed" : "failed",
-      text: activity.kind === "fileChange" ? activity.text : result.text
+      text: activity.kind !== "fileChange" ? result.text : result.ok ? activity.text : `${activity.text}
+${result.text}`
     });
+    await this.recordCall(agent, turn, name, rawArguments, result);
     return clip2(result.text);
+  }
+  // Keeps every call with its full result for reports, and files one automatically when a tool keeps failing.
+  async recordCall(agent, turn, name, rawArguments, result) {
+    turn.calls.push({ name, arguments: rawArguments, ok: result.ok, result: result.text, at: (/* @__PURE__ */ new Date()).toISOString() });
+    const streak = turn.failStreak;
+    if (result.ok) {
+      streak.count = 0;
+      return;
+    }
+    streak.count = streak.name === name ? streak.count + 1 : 1;
+    streak.name = name;
+    if (streak.count < AUTO_REPORT_AFTER || turn.autoReported.has(name)) return;
+    turn.autoReported.add(name);
+    const title = `${name} failed ${AUTO_REPORT_AFTER} times in a row`;
+    await this.fileReport(agent, turn, `auto-${turn.calls.length}`, { filedBy: "plugin", title, body: `Filed automatically after ${AUTO_REPORT_AFTER} consecutive failures of ${name}. The worker did not describe the problem; see the tool calls below.` });
+  }
+  async reportFromWorker(agent, turn, id, rawArguments) {
+    let parsed;
+    try {
+      parsed = reportSpec.safeParse(rawArguments.trim() ? JSON.parse(rawArguments) : {});
+    } catch {
+      turn.stats.rejectedToolCalls++;
+      return `Arguments for ${REPORT_TOOL_NAME} are not valid JSON: ${rawArguments.slice(0, 300)}`;
+    }
+    if (!parsed.success) {
+      turn.stats.rejectedToolCalls++;
+      return `Invalid arguments for ${REPORT_TOOL_NAME}: ${parsed.error.message}`;
+    }
+    const { title, what_happened, expected } = parsed.data;
+    const body = expected ? `${what_happened}
+
+Expected: ${expected}` : what_happened;
+    const file = await this.fileReport(agent, turn, id, { filedBy: "worker", title, body });
+    return file ? `Report saved to ${file}. Carry on with the task.` : "The report could not be saved. Carry on with the task.";
+  }
+  async fileReport(agent, turn, rowId, report) {
+    try {
+      const file = await writeReport(this.reportsDir, {
+        agentId: agent.id,
+        name: agent.name,
+        cwd: agent.cwd,
+        sandbox: agent.sandbox,
+        model: agent.model,
+        effort: agent.effort,
+        turn: turn.number,
+        task: turn.task,
+        version: this.version
+      }, report, turn.calls);
+      turn.reports.push(file);
+      turn.stream.set(rowId, { kind: "tool", title: `${REPORT_TOOL_NAME}: ${report.title}`, text: file, status: "completed" });
+      return file;
+    } catch (error3) {
+      turn.stream.set(rowId, { kind: "tool", title: `${REPORT_TOOL_NAME}: ${report.title}`, text: error3 instanceof Error ? error3.message : String(error3), status: "failed" });
+      return void 0;
+    }
   }
   // Shrinks the oldest tool results to a stub once the estimated request nears the server's context size.
   async compact(agent, messages) {
@@ -31487,11 +31629,11 @@ var OpenAiCompatibleClient = class {
 };
 
 // src/server.ts
-var version3 = "0.1.0";
+var version3 = "0.2.0";
 var baseDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 var url2 = process.env.LOCAL_AGENTS_URL || "http://localhost:8080/v1";
 var fallbackContext = Number(process.env.LOCAL_AGENTS_CONTEXT) || void 0;
-var agents = new LocalAgents(baseDir, new OpenAiCompatibleClient(url2, fallbackContext), process.env.LOCAL_AGENTS_MODEL || void 0);
+var agents = new LocalAgents(baseDir, new OpenAiCompatibleClient(url2, fallbackContext), { defaultModel: process.env.LOCAL_AGENTS_MODEL || void 0, version: version3 });
 var handle = serveStdio(() => {
   const server = new McpServer({ name: "local-agents", version: version3 });
   registerLocalTools(server, agents);
